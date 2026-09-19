@@ -1,7 +1,7 @@
 import "../../app/globals.css";
 export default function Navbar() {
     return (
-        <header className="fixed top-10 left-1/2 -translate-x-1/2 w-[75vw] z-10 bg-black/65 p-3 rounded-lg border-2 border-indigo-900 text-white">
+        <header className="fixed top-10 left-1/2 -translate-x-1/2 w-[75vw] z-50 bg-black/65 p-3 rounded-lg border-2 border-indigo-900 text-white">
 
             <nav className=" flex items-center justify-between">
                 <a href="/" className=" bg-white p-2 border-2  border-indigo-900 rounded-lg">
