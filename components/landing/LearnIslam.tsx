@@ -55,52 +55,29 @@ const LearnIslam = () => {
         className="absolute inset-0 z-10 h-fit w-screen "
       />
 
-      
       <div className="relative z-20 mt-9">
         {/* Content */}
         <div className="text-white flex flex-col w-[90vw] justify-between items-center">
           {/* heading */}
-            <div className=" heading w-full pb-[5vh] text-center">
-                <div className=' py-1 px-2 border-cyan-400 border-2 w-fit mx-auto'><span className=' font-plex  font-bold text-orange-400'>SEEK THE TRUTH AND IT SHALL SET YOU FREE</span></div>
-                <span className=' text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold text-[3rem]'>A  LITTLE READ</span><span className=' text-orange-500 font-plex font-extrabold text-[3rem]'>&nbsp;ABOUT ISLAM</span>
+          <div className=" heading w-full pb-[5vh] text-center">
+            <div className=" py-1 px-2 border-cyan-400 border-2 w-fit mx-auto">
+              <span className=" font-plex  font-bold text-orange-400">
+                SEEK THE TRUTH AND IT SHALL SET YOU FREE
+              </span>
             </div>
-            <div className=" flex justify-between w-[90vw] ">
-              <div className=" items-center">
-                <div className="relative w-[50vw] h-[60vh] border-orange-500 border-2 ">
-            <Image
-              src={thumbnail}
-              alt={title}
-              fill
-              className="object-cover"
-              sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            />
-
-            <div className="absolute left-2 right-2 bottom-2">
-              <div className="rounded-xl bg-[rgba(3,7,18,0.30)] p-6 backdrop-blur-lg shadow-lg">
-                <span className="mb-3 inline-block rounded-md bg-primary-600 px-2.5 py-1 text-sm font-medium text-white-100">
-                  Islam
-                </span>
-
-                <h3 className="text-xl font-bold leading-normal text-white-100">
-                  {title}
-                </h3>
-              </div>
-            </div>
-          
+            <span className=" text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold text-[3rem]">
+              A LITTLE READ
+            </span>
+            <span className=" text-orange-500 font-plex font-extrabold text-[3rem]">
+              &nbsp;ABOUT ISLAM
+            </span>
           </div>
-          <div className=" mt-4">
-            <button className="mx-5 text-[#0b0257] font-['Plex_Sans',sans-serif] font-bold bg-orange-400 p-2 border-2 border-white w-[40vw] flex items-center justify-center gap-2">READ MORE ARTICLES</button>
-          </div>
-              </div>
-          <div className="grid grid-cols-1 gap-3">
-            {articles.slice(0, 2).map((article) => (
-              <div
-                key={article.key}
-                className="relative w-[30vw] h-[30vh] border-2 border-cyan-300"
-              >
+          <div className=" flex justify-between w-[90vw] ">
+            <div className=" items-center">
+              <div className="relative w-[50vw] h-[60vh] border-orange-500 border-2 ">
                 <Image
-                  src={article.thumbnail}
-                  alt={article.title}
+                  src={thumbnail}
+                  alt={title}
                   fill
                   className="object-cover"
                   sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
@@ -113,15 +90,46 @@ const LearnIslam = () => {
                     </span>
 
                     <h3 className="text-xl font-bold leading-normal text-white-100">
-                      {article.title}
+                      {title}
                     </h3>
                   </div>
                 </div>
               </div>
-            ))}
-          </div>
+              <div className=" mt-4">
+                <button className="mx-5 text-[#0b0257] font-['Plex_Sans',sans-serif] font-bold bg-orange-400 p-2 border-2 border-white w-[40vw] flex items-center justify-center gap-2">
+                  READ MORE ARTICLES
+                </button>
+              </div>
             </div>
-          
+            <div className="grid grid-cols-1 gap-3">
+              {articles.slice(0, 2).map((article) => (
+                <div
+                  key={article.key}
+                  className="relative w-[30vw] h-[30vh] border-2 border-cyan-300"
+                >
+                  <Image
+                    src={article.thumbnail}
+                    alt={article.title}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  />
+
+                  <div className="absolute left-2 right-2 bottom-2">
+                    <div className="rounded-xl bg-[rgba(3,7,18,0.30)] p-6 backdrop-blur-lg shadow-lg">
+                      <span className="mb-3 inline-block rounded-md bg-primary-600 px-2.5 py-1 text-sm font-medium text-white-100">
+                        Islam
+                      </span>
+
+                      <h3 className="text-xl font-bold leading-normal text-white-100">
+                        {article.title}
+                      </h3>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
           {/* <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {articles.map((article) => (
