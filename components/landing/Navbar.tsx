@@ -1,13 +1,46 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "../../app/globals.css";
 // import DropdownMenu from "../landing/dropdown"
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    let lastScrollY = window.scrollY;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+
+      if (currentScrollY > lastScrollY && currentScrollY > 80) {
+        // scrolling down
+        setHidden(true);
+      } else {
+        // scrolling up
+        setHidden(false);
+      }
+
+      lastScrollY = currentScrollY;
+    };
+
+    window.addEventListener("scroll", handleScroll);
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   return (
-    <header className="fixed top-10 left-1/2 -translate-x-1/2 w-[75vw] z-10 bg-black/65 p-3 rounded-lg border-2 border-indigo-900 text-white">
+    <header
+      className={`
+    fixed top-10 left-1/2 -translate-x-1/2
+    w-[75vw] z-100
+    bg-black/65
+    rounded-lg border-2 border-indigo-900 text-white
+    transition-all duration-200 ease-out
+    ${hidden ? "py-1 opacity-0 -translate-y-20" : "p-3 opacity-100 translate-y-0"}
+  `}
+    >
       <nav className=" flex items-center justify-between">
         <a
           href="/"
