@@ -36,11 +36,11 @@ const WhatWeDo = () => {
       />
 
       <div className="relative mt-0 flex flex-col items-center z-30 pb-10">
-        <div className="flex gap-3 px-3 -mt-7">
+        <div className="flex flex-col sm:flex-row gap-3 px-3 -mt-7">
           {thingswedo.map((thing) => (
             <div
               key={thing.title}
-              className="flex flex-wrap py-2 items-center justify-center px-3 bg-cyan-500/65 border-2 border-orange-500 rounded-xl backdrop-blur-3xl w-[fit]"
+              className="flex flex-col py-2 items-center justify-center px-3 bg-cyan-500/65 border-2 border-orange-500 rounded-xl backdrop-blur-3xl w-[fit]"
             >
               <h3 className="text-black text-center font-plex text-xl font-bold">
                 {thing.title}
@@ -60,12 +60,12 @@ const WhatWeDo = () => {
           </button>
         </div>
 
-        <div className="mt-9 flex justify-between w-[30%]">
-          <FaInstagram className="text-red-500 text-2xl" />
-          <FaFacebook className="text-blue-500 text-2xl" />
-          <BsTwitterX className="text-blue-500 text-2xl" />
-          <BiLogoGmail className="text-orange-500 text-2xl" />
-          <RiWhatsappFill className="text-green-500 text-2xl" />
+        <div className="mt-9 flex justify-between w-[70%] sm:w-[30%]">
+          <FaInstagram className="text-red-500 text-2xl hover:text-3xl hover:-translate-y-1" />
+          <FaFacebook className="text-blue-500 text-2xl hover:text-3xl hover:-translate-y-1" />
+          <BsTwitterX className="text-blue-500 text-2xl hover:text-3xl hover:-translate-y-1" />
+          <BiLogoGmail className="text-orange-500 text-2xl hover:text-3xl hover:-translate-y-1" />
+          <RiWhatsappFill className="text-green-500 text-2xl hover:text-3xl hover:-translate-y-1" />
         </div>
       </div>
     </div>
