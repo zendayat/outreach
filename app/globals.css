@@ -5,7 +5,7 @@
 
 @theme {
   --font-sans: "DM Sans", sans-serif;
-    /* Primary */
+  /* Primary */
   --color-primary-50: #eff3ff;
   --color-primary-100: #dae2ff;
   --color-primary-200: #becdff;
@@ -485,8 +485,6 @@
   --foreground: #171717;
 }
 
-
-
 @media (prefers-color-scheme: dark) {
   :root {
     --background: #0a0a0a;
@@ -494,11 +492,17 @@
   }
 }
 
-h1, h2, h3 {
+h1,
+h2,
+h3 {
   font-family: "Playfair Display", serif;
 }
 
-body, button, nav, p, input {
+body,
+button,
+nav,
+p,
+input {
   font-family: "Inter", sans-serif;
 }
 
@@ -527,10 +531,10 @@ body, button, nav, p, input {
   font-style: normal;
 }
 
-
 @font-face {
   font-family: "IBM Plex Serif";
-  src: url("/fonts/IBM-Plex-Serif/IBMPlexSerif-ExtraLight.ttf") format("truetype");
+  src: url("/fonts/IBM-Plex-Serif/IBMPlexSerif-ExtraLight.ttf")
+    format("truetype");
   font-weight: 200;
   font-style: normal;
 }
@@ -573,9 +577,8 @@ body, button, nav, p, input {
 @theme {
   --font-plex: "IBM Plex Serif", serif;
   --font-aref: "Aref Ruqaa", serif;
-
 }
-button.cta{
+button.cta {
   color: #0b0257;
   font-family: "Plex Sans", sans-serif;
   margin: 0 1.25rem;
@@ -584,7 +587,7 @@ button.cta{
   border: 2px solid #00116f;
   /* border-radius: 0.5rem; */
 }
-button.normal{
+.normal {
   color: #67e8f9;
   font-family: "Plex Sans", sans-serif;
   margin: 0 0.75rem;
@@ -593,8 +596,6 @@ button.normal{
   border: 2px solid white;
   /* border-radius: 0.5rem; */
 }
-
-
 
 @layer base {
   button:not(:disabled),
