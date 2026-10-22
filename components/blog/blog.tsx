@@ -1,171 +1,319 @@
+"use client";
+
 import Image from "next/image";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Search, ArrowUpRight, ArrowRight } from "lucide-react";
+import { articles } from "../../app/data/articles";
+import Footer from "../landing/Footer";
 
-const articles = [
-  {
-    key: "what-is-islam",
-    title: "What Is Islam?",
-    thumbnail: "/assets/bluebg.jpg",
-    isFeatured: true,
-    content:
-      "Islam is a monotheistic faith centered on the worship of one God, Allah, and following the guidance revealed through His prophets, including Muhammad ﷺ. The word Islam conveys submission to God, and its teachings emphasize faith, prayer, charity, justice, good character, and compassion. Muslims believe the Qur'an is the final revelation from God and that Islam calls humanity to live with purpose, responsibility, and devotion to its Creator.",
-    author: "Islamic Information Centre Kenya",
-  },
-  {
-    key: "is-islam-terrorism",
-    title: "Is Islam Terrorism?",
-    thumbnail: "/assets/bluebg.jpg",
-    isFeatured: false,
-    content:
-      "Islam and terrorism are not synonymous. Islam teaches the sanctity of human life, justice, mercy, and accountability for one's actions. Terrorism refers to the deliberate use of violence against civilians or others to create fear and achieve political or ideological aims. While individuals or groups may claim Islamic justification for violence, their actions and interpretations should not be treated as representative of Islam or Muslims as a whole. Understanding Islam through its primary teachings and the lives of its followers provides a more accurate picture of the faith.",
-    author: "Islamic Information Centre Kenya",
-  },
-  {
-    key: "standing-with-the-truth",
-    title: "Standing With the Truth",
-    thumbnail: "/assets/bluebg.jpg",
-    isFeatured: false,
-    content:
-      "Standing with the truth requires honesty, courage, and a willingness to seek knowledge even when it challenges our assumptions. Islam encourages believers to speak truthfully, uphold justice, and avoid allowing prejudice or personal interests to distort what is right. Seeking the truth begins with sincere questions, reliable knowledge, reflection, and a commitment to follow evidence wherever it leads. For Muslims, truth is ultimately connected to obedience to Allah and living according to His guidance.",
-    author: "Islamic Information Centre Kenya",
-  },
-  {
-    key: "why-learn-about-islam",
-    title: "Why Learn About Islam?",
-    thumbnail: "/assets/bluebg.jpg",
-    isFeatured: false,
-    content:
-      "Learning about Islam provides an opportunity to understand its beliefs, practices, history, and worldview directly rather than relying on assumptions or second-hand portrayals. Whether someone is Muslim, interested in Islam, or simply seeking to understand a major world faith, sincere learning can create room for meaningful questions and respectful dialogue. Islam encourages the pursuit of knowledge and invites people to reflect, ask questions, and seek understanding with an open and sincere mind.",
-    author: "Islamic Information Centre Kenya",
-  },
-];
+const ARTICLES_PER_PAGE = 6;
 
-const Blog = () => {
-  const featuredArticle = articles.find(({ isFeatured }) => isFeatured);
+export default function Blog() {
+  const [search, setSearch] = useState("");
+  const [activeCategory, setActiveCategory] = useState("All");
+  const [visibleCount, setVisibleCount] = useState(ARTICLES_PER_PAGE);
 
-  if (!featuredArticle) return null;
+  const featuredArticle = articles.find((article) => article.featured);
 
-  const { title, thumbnail } = featuredArticle;
+  const categories = [
+    "All",
+    ...new Set(articles.map((article) => article.category)),
+  ];
+
+  const filteredArticles = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return articles.filter((article) => {
+      const matchesCategory =
+        activeCategory === "All" || article.category === activeCategory;
+
+      const matchesSearch =
+        !query ||
+        article.title.toLowerCase().includes(query) ||
+        article.excerpt.toLowerCase().includes(query) ||
+        article.category.toLowerCase().includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [search, activeCategory]);
+
+  const nonFeaturedArticles = filteredArticles.filter(
+    (article) => article.slug !== featuredArticle?.slug,
+  );
+
+  const displayedArticles = nonFeaturedArticles.slice(0, visibleCount);
+
+  function handleCategoryChange(category: string) {
+    setActiveCategory(category);
+    setVisibleCount(ARTICLES_PER_PAGE);
+  }
+
+  function handleSearchChange(value: string) {
+    setSearch(value);
+    setVisibleCount(ARTICLES_PER_PAGE);
+  }
 
   return (
-    <div
-      className="relative flex w-full min-h-screen flex-col items-center"
-      id="learn-islam"
-    >
+    <main className="relative min-h-screen w-full overflow-hidden bg-[#07172e] font-plex text-white">
       {/* Background */}
-      <img
-        src="../assets/bluebg.png"
-        alt=""
-        className="absolute inset-0 z-10 h-fit w-screen "
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[url('/assets/bluebg.png')] bg-top bg-no-repeat opacity-25"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07172e]/50 via-[#07172e]/85 to-[#07172e]"
       />
 
-      <div className="relative z-20 mt-9">
-        {/* Content */}
-        <div className="text-white flex flex-col w-[90vw] justify-between items-center">
-          {/* heading */}
-          <div className=" heading w-full pb-[5vh] text-center">
-            <div className=" py-1 px-2 border-cyan-400 border-2 w-fit mx-auto">
-              <span className=" font-plex  font-bold text-orange-400">
-                SEEK THE TRUTH AND IT SHALL SET YOU FREE
-              </span>
-            </div>
-            <span className=" text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold  text-[1.8rem] sm:text-[3rem]">
-              A LITTLE READ
-            </span>
-            <span className=" text-orange-500 font-plex font-extrabold  text-[1.8rem] sm:text-[3rem]">
-              &nbsp;ABOUT ISLAM
+      <div className="relative z-20">
+        {/* Heading */}
+        <section className="mx-auto w-[90vw] pb-12 pt-12 sm:pt-20 lg:pb-16">
+          <div className="mb-6 w-fit border-2 border-cyan-400 px-3 py-2">
+            <span className="font-bold tracking-wider text-orange-400">
+              ISLAMIC INFORMATION CENTRE KENYA
             </span>
           </div>
-          <div className=" flex flex-col md:flex-row justify-between w-[90vw] ">
-            <div className=" items-center">
-              <div className="relative w-full [@media(min-width:850px)]:w-[50vw] h-[60vh] border-orange-500 border-2 ">
+
+          <div className="grid gap-8 lg:grid-cols-[1fr_320px] lg:items-end">
+            <div>
+              <h1 className="font-extrabold uppercase leading-[1.05] tracking-tight">
+                <span className="block text-4xl text-cyan-300 [-webkit-text-stroke:0.5px_cyan] sm:text-6xl lg:text-7xl">
+                  SEEK THE TRUTH
+                </span>
+                <span className="mt-2 block text-4xl text-orange-400 sm:text-6xl lg:text-7xl">
+                  AND REFLECT.
+                </span>
+              </h1>
+
+              <p className="mt-6 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
+                Explore Islam, seek authentic knowledge, and find thoughtful
+                answers to questions about faith and life.
+              </p>
+            </div>
+
+            <p className="border-l-2 border-orange-400 py-2 pl-5 text-sm leading-7 text-slate-300">
+              Articles, insights, and resources to help you learn about Islam
+              with clarity and understanding.
+            </p>
+          </div>
+        </section>
+
+        {/* Featured article */}
+        {featuredArticle && (
+          <section className="mx-auto w-[90vw] pb-16">
+            <div className="mb-5 flex items-center gap-3">
+              <span className="h-px w-10 bg-orange-400" />
+              <span className="text-sm font-bold uppercase tracking-[0.2em] text-orange-400">
+                Featured article
+              </span>
+            </div>
+
+            <Link
+              href={`/blog/${featuredArticle.slug}`}
+              className="group grid overflow-hidden border-2 border-cyan-400/70 bg-[#0c2341]/90 shadow-xl shadow-black/20 md:grid-cols-2"
+            >
+              <div className="relative min-h-72 overflow-hidden sm:min-h-96">
                 <Image
-                  src={thumbnail}
-                  alt={title}
+                  src={featuredArticle.thumbnail}
+                  alt={featuredArticle.title}
                   fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                  priority
+                  sizes="(max-width: 768px) 90vw, 45vw"
+                  className="object-cover transition-transform duration-700 group-hover:scale-105"
                 />
 
-                <div className="absolute left-2 right-2 bottom-2">
-                  <div className="rounded-xl bg-[rgba(3,7,18,0.30)] p-6 backdrop-blur-lg shadow-lg">
-                    <span className="mb-3 inline-block rounded-md bg-primary-600 px-2.5 py-1 text-sm font-medium text-white-100">
-                      Islam
-                    </span>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#07172e]/80 via-transparent to-transparent" />
 
-                    <h3 className="text-xl font-bold leading-normal text-white-100">
-                      {title}
-                    </h3>
-                  </div>
-                </div>
+                <span className="absolute bottom-5 left-5 border border-orange-400 bg-[#07172e]/75 px-3 py-2 text-xs font-bold uppercase tracking-wider text-orange-300 backdrop-blur-sm">
+                  {featuredArticle.category}
+                </span>
               </div>
-              <div className=" mt-4 ">
-                <button className="mx-5 text-[#0b0257] font-['Plex_Sans',sans-serif] font-bold bg-orange-400 p-2 border-2 border-white w-[70%] sm:w-[40vw] flex items-center justify-center gap-2">
-                  READ MORE ARTICLES
-                </button>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 gap-3 [@media(max-width:640px)]: mt-4">
-              {articles.slice(0, 2).map((article) => (
-                <div
-                  key={article.key}
-                  className="relative w-full [@media(min-width:700px)]:w-[30vw] h-[30vh] border-2 border-cyan-300"
-                >
-                  <Image
-                    src={article.thumbnail}
-                    alt={article.title}
-                    fill
-                    className="object-cover"
-                    sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+
+              <div className="flex flex-col justify-center p-6 sm:p-10 lg:p-14">
+                <span className="mb-4 text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">
+                  A little read about Islam
+                </span>
+
+                <h2 className="text-3xl font-extrabold leading-tight sm:text-4xl lg:text-5xl">
+                  {featuredArticle.title}
+                </h2>
+
+                <p className="mt-5 leading-7 text-slate-300">
+                  {featuredArticle.excerpt}
+                </p>
+
+                <span className="mt-8 inline-flex items-center gap-3 font-bold text-orange-400 transition-colors group-hover:text-cyan-300">
+                  READ ARTICLE
+                  <ArrowUpRight
+                    size={20}
+                    className="transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
                   />
+                </span>
+              </div>
+            </Link>
+          </section>
+        )}
 
-                  <div className="absolute left-2 right-2 bottom-2">
-                    <div className="rounded-xl bg-[rgba(3,7,18,0.30)] p-6 backdrop-blur-lg shadow-lg">
-                      <span className="mb-3 inline-block rounded-md bg-primary-600 px-2.5 py-1 text-sm font-medium text-white-100">
-                        Islam
-                      </span>
+        {/* Article explorer */}
+        <section className="mx-auto w-[90vw] pb-20">
+          <div className="border-b border-cyan-400/30 pb-7">
+            <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+              <div>
+                <p className="text-sm font-bold uppercase tracking-[0.2em] text-orange-400">
+                  THE LIBRARY
+                </p>
 
-                      <h3 className="text-xl font-bold leading-normal text-white-100">
-                        {article.title}
-                      </h3>
-                    </div>
-                  </div>
-                </div>
+                <h2 className="mt-3 text-3xl font-extrabold uppercase sm:text-4xl">
+                  <span className="text-cyan-300">EXPLORE</span>{" "}
+                  <span className="text-orange-400">OUR ARTICLES</span>
+                </h2>
+              </div>
+
+              <label className="flex w-full items-center gap-3 border border-cyan-400/40 bg-[#0c2341]/90 px-4 py-3 transition focus-within:border-orange-400 md:max-w-sm">
+                <Search size={19} className="shrink-0 text-cyan-300" />
+
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) => handleSearchChange(event.target.value)}
+                  placeholder="Search articles..."
+                  aria-label="Search articles"
+                  className="w-full border-0 bg-transparent text-sm text-white outline-none ring-0 placeholder:text-slate-400 focus:ring-0"
+                />
+              </label>
+            </div>
+
+            {/* Category filters */}
+            <div className="mt-7 flex flex-wrap gap-2">
+              {categories.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => handleCategoryChange(category)}
+                  aria-pressed={activeCategory === category}
+                  className={`border px-4 py-2 text-sm font-semibold transition-colors ${
+                    activeCategory === category
+                      ? "border-orange-400 bg-orange-400 text-[#07172e]"
+                      : "border-cyan-400/40 bg-[#0c2341]/80 text-slate-200 hover:border-cyan-300 hover:text-cyan-300"
+                  }`}
+                >
+                  {category}
+                </button>
               ))}
             </div>
           </div>
 
-          {/* <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {articles.map((article) => (
-              <div
-                key={article.key}
-                className="relative w-full max-w-85 h-112.5 overflow-hidden rounded-[20px]"
+          {/* Results count */}
+          <div className="mb-7 mt-6 flex items-center justify-between">
+            <p className="text-sm text-slate-400" aria-live="polite">
+              {filteredArticles.length}{" "}
+              {filteredArticles.length === 1 ? "article" : "articles"} found
+            </p>
+          </div>
+
+          {/* Article grid */}
+          {displayedArticles.length > 0 ? (
+            <div className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {displayedArticles.map((article) => (
+                <article
+                  key={article.slug}
+                  className="group border border-cyan-400/25 bg-[#0c2341]/70 transition-colors hover:border-orange-400/70"
+                >
+                  <Link href={`/blog/${article.slug}`} className="block">
+                    <div className="relative aspect-[5/3] overflow-hidden bg-[#0c2341]">
+                      <Image
+                        src={article.thumbnail}
+                        alt={article.title}
+                        fill
+                        sizes="(max-width: 640px) 90vw, (max-width: 1024px) 45vw, 30vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#07172e]/70 via-transparent to-transparent" />
+
+                      <span className="absolute bottom-3 left-3 border border-cyan-300/70 bg-[#07172e]/80 px-3 py-1.5 text-xs font-bold text-cyan-200 backdrop-blur-sm">
+                        {article.category}
+                      </span>
+                    </div>
+
+                    <div className="p-5 sm:p-6">
+                      <time
+                        dateTime={article.publishedAt}
+                        className="text-xs font-medium text-slate-400"
+                      >
+                        {new Date(
+                          `${article.publishedAt}T12:00:00`,
+                        ).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </time>
+
+                      <h3 className="mt-3 text-xl font-extrabold leading-snug transition-colors group-hover:text-cyan-300 sm:text-2xl">
+                        {article.title}
+                      </h3>
+
+                      <p className="mt-3 line-clamp-3 text-sm leading-7 text-slate-300">
+                        {article.excerpt}
+                      </p>
+
+                      <span className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-orange-400 transition-colors group-hover:text-cyan-300">
+                        READ MORE
+                        <ArrowRight
+                          size={16}
+                          className="transition-transform group-hover:translate-x-1"
+                        />
+                      </span>
+                    </div>
+                  </Link>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <div className="border border-cyan-400/25 bg-[#0c2341]/60 py-20 text-center">
+              <h3 className="text-2xl font-extrabold text-cyan-300">
+                NO ARTICLES FOUND
+              </h3>
+
+              <p className="mt-3 text-sm text-slate-300">
+                Try another search term or category.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch("");
+                  setActiveCategory("All");
+                  setVisibleCount(ARTICLES_PER_PAGE);
+                }}
+                className="mt-5 font-bold text-orange-400 underline underline-offset-4 hover:text-cyan-300"
               >
-                <Image
-                  src={article.thumbnail}
-                  alt={article.title}
-                  fill
-                  className="object-cover"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                />
+                CLEAR FILTERS
+              </button>
+            </div>
+          )}
 
-                <div className="absolute left-2 right-2 bottom-2">
-                  <div className="rounded-xl bg-[rgba(3,7,18,0.30)] p-6 backdrop-blur-lg shadow-lg">
-                    <span className="mb-3 inline-block rounded-md bg-primary-600 px-2.5 py-1 text-sm font-medium text-white-100">
-                      Islam
-                    </span>
-
-                    <h3 className="text-xl font-bold leading-normal text-white-100">
-                      {article.title}
-                    </h3>
-                  </div>
-                </div>
+          {/* Load more */}
+          {displayedArticles.length > 0 &&
+            displayedArticles.length < nonFeaturedArticles.length && (
+              <div className="mt-14 text-center">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setVisibleCount((count) => count + ARTICLES_PER_PAGE)
+                  }
+                  className="border-2 border-orange-400 bg-orange-400 px-7 py-3 font-bold text-[#07172e] transition-colors hover:border-cyan-300 hover:bg-cyan-300"
+                >
+                  LOAD MORE ARTICLES
+                </button>
               </div>
-            ))}
-          </div> */}
-        </div>
+            )}
+        </section>
       </div>
-    </div>
-  );
-};
 
-export default Blog;
+      <Footer />
+    </main>
+  );
+}

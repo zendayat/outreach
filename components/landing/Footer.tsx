@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   FaFacebookSquare,
   FaInstagram,
@@ -5,66 +6,87 @@ import {
   FaWhatsapp,
 } from "react-icons/fa";
 
+const navLinks = [
+  { name: "Home", href: "/" },
+  { name: "Reads & Blogs", href: "/blog" },
+  { name: "Contact Us", href: "/#contact" },
+  { name: "Classes", href: "/#learn-islam" },
+  { name: "Admin Services", href: "/admin" },
+];
+
+const socialLinks = [
+  {
+    name: "Instagram",
+    icon: FaInstagram,
+    href: "https://www.instagram.com/",
+  },
+  {
+    name: "Facebook",
+    icon: FaFacebookSquare,
+    href: "https://www.facebook.com/",
+  },
+  {
+    name: "TikTok",
+    icon: FaTiktok,
+    href: "https://www.tiktok.com/",
+  },
+  {
+    name: "WhatsApp",
+    icon: FaWhatsapp,
+    href: "https://www.whatsapp.com/",
+  },
+];
+
 const Footer = () => {
-  const navLinks = [
-    { name: "Home", href: "#" },
-    { name: "Reads n Blogs", href: "#" },
-    { name: "Contact Us", href: "#" },
-    { name: "Classes", href: "#" },
-    { name: "Admin Services", href: "#" },
-  ];
-
-  const socialIcons = [
-    { social: <FaInstagram />, href: "#" },
-    { social: <FaFacebookSquare />, href: "#" },
-    { social: <FaTiktok />, href: "#" },
-    { social: <FaWhatsapp />, href: "#" },
-  ];
-
   return (
-    <footer className="w-full py-10 px-4 sm:px-6 lg:px-8 font-inter relative overflow-hidden bg-cyan-400 mt-10">
-      <div className="w-full max-w-7xl mx-auto flex flex-col items-center relative z-10">
+    <footer className="relative mt-10 w-full overflow-hidden bg-cyan-400 px-4 py-10 font-sans sm:px-6 lg:px-8">
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center">
         {/* Logo */}
-        <div className="mb-6 flex items-center justify-center">
-          {/* Keep your existing SVG here */}
-
-          <span className="text-gray-900 dark:text-white text-3xl font-extrabold tracking-wide">
+        <Link
+          href="/"
+          aria-label="IICK home"
+          className="mb-6 inline-flex items-center justify-center"
+        >
+          <span className="text-3xl font-extrabold tracking-wide text-[#17233d]">
             IICK
           </span>
-        </div>
+        </Link>
 
         {/* Navigation */}
-        <nav className="mb-6 w-full">
-          <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 text-base font-medium">
+        <nav aria-label="Footer navigation" className="mb-6 w-full">
+          <ul className="flex flex-wrap justify-center gap-x-5 gap-y-3 text-sm font-medium sm:text-base">
             {navLinks.map((link) => (
               <li key={link.name}>
-                <a
+                <Link
                   href={link.href}
-                  className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-all duration-300 relative after:absolute after:left-0 after:bottom-0 after:h-0.5 after:w-0 after:bg-gray-900 dark:after:bg-white after:transition-all after:duration-300 hover:after:w-full"
+                  className="relative text-[#17233d]/75 transition-colors duration-300 after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 after:bg-[#17233d] after:transition-all after:duration-300 hover:text-[#17233d] hover:after:w-full"
                 >
                   {link.name}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
         </nav>
 
-        {/* Icons */}
-        <div className="my-6 flex flex-wrap justify-center gap-4 text-2xl">
-          {socialIcons.map((icon, index) => (
+        {/* Social links */}
+        <div className="my-5 flex flex-wrap justify-center gap-5">
+          {socialLinks.map(({ name, icon: Icon, href }) => (
             <a
-              key={index}
-              href={icon.href}
-              //   aria-label={icon.name}
-              className="text-orange-400 text-2xl hover:text-white transition-colors duration-300"
+              key={name}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={name}
+              className="text-2xl text-[#b45309] transition-colors duration-300 hover:text-white"
             >
-              {icon.social}
+              <Icon aria-hidden="true" />
             </a>
           ))}
         </div>
 
-        <p className="text-center text-xs text-gray-500 dark:text-gray-500 mt-4">
-          &copy; {new Date().getFullYear()} Islamic Information Center, Kenya.
+        {/* Copyright */}
+        <p className="mt-4 text-center text-xs text-[#17233d]/70">
+          &copy; {new Date().getFullYear()} Islamic Information Centre Kenya.
           All rights reserved.
         </p>
       </div>

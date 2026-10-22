@@ -11,7 +11,10 @@ const LearnIslam = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   return (
-    <div className="relative flex w-full min-h-screen flex-col items-center">
+    <div
+      className="relative flex w-full min-h-screen flex-col items-center"
+      id="contact"
+    >
       <div className="relative z-20 mt-9">
         {/* Content */}
         <div className="text-white flex flex-col w-[90vw] justify-between items-center">
@@ -22,10 +25,10 @@ const LearnIslam = () => {
                 DO YOU HAVE ANY QUESTIONS?
               </span>
             </div>
-            <span className=" text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold text-[3rem]">
+            <span className=" text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold text-[1.8rem] sm:text-[3rem]">
               REACH OUT
             </span>
-            <span className=" text-orange-500 font-plex font-extrabold text-[3rem]">
+            <span className=" text-orange-500 font-plex font-extrabold text-[1.8rem] sm:text-[3rem]">
               &nbsp;TO US
             </span>
           </div>
@@ -42,7 +45,7 @@ const LearnIslam = () => {
                     <h1 className="text-2xl font-semibold tracking-tight text-cyan-400">
                       ISLAMIC INFORMATION CENTER, KENYA
                     </h1>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1">
+                    <p className="text-sm text-white/75  mt-1">
                       Enter your details below
                     </p>
                   </div>

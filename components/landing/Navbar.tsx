@@ -1,11 +1,13 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "../../app/globals.css";
 // import DropdownMenu from "../landing/dropdown"
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  const navbarRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
     let lastScrollY = window.scrollY;
 
@@ -29,9 +31,28 @@ export default function Navbar() {
       window.removeEventListener("scroll", handleScroll);
     };
   }, []);
+  useEffect(() => {
+    const updateNavbarHeight = () => {
+      if (navbarRef.current) {
+        document.documentElement.style.setProperty(
+          "--navbar-height",
+          `${navbarRef.current.offsetHeight}px`,
+        );
+      }
+    };
+
+    updateNavbarHeight();
+
+    window.addEventListener("resize", updateNavbarHeight);
+
+    return () => {
+      window.removeEventListener("resize", updateNavbarHeight);
+    };
+  }, []);
 
   return (
     <header
+      ref={navbarRef}
       className={`
     fixed top-10 left-1/2 -translate-x-1/2
     w-[75vw] z-100
@@ -55,17 +76,27 @@ export default function Navbar() {
 
         {/* Desktop navbar */}
         <div className=" w-fit m-auto relative hidden [@media(min-width:900px)]:block">
-          <a href="#what-we-do" className=" text-cyan-300 font-plex mx-5">
-            What We Do
-          </a>
-          <a href="#about" className=" text-cyan-300 font-plex mx-5">
+          <a href="#about" className=" text-cyan-300 font-plex font-bold mx-5">
             About Us
           </a>
-          <a href="#outreach" className=" text-cyan-300 font-plex mx-5">
+          <a
+            href="#learn-islam"
+            className=" text-cyan-300 font-plex mx-5 font-bold"
+          >
+            Learn Islam
+          </a>
+
+          <a
+            href="#outreach"
+            className=" text-cyan-300 font-plex mx-5 font-bold"
+          >
             Outreach
           </a>
-          <a href="#learn-islam" className=" text-cyan-300 font-plex mx-5">
-            Learn Islam
+          <a
+            href="#contact"
+            className=" text-cyan-300 font-plex mx-5 font-bold"
+          >
+            Contact Us
           </a>
           <a
             href="#take-the-step"

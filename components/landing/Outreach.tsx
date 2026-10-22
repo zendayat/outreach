@@ -179,7 +179,7 @@ const TakeTheStep = () => {
   const activeStep = steps.length - 1;
 
   return (
-    <div className="relative flex w-full h-screen flex-col items-center">
+    <div className="relative flex w-full h-fit md:h-screen flex-col items-center">
       <div className="relative z-20 mt-9">
         {/* Content */}
         <div className="text-white flex flex-col w-[90vw] mt-10 justify-between mx-auto items-center text-center">
@@ -190,17 +190,17 @@ const TakeTheStep = () => {
                 UNTIL THE TRUTH ENTERS EVERY HOME
               </span>
             </div>
-            <span className=" text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold text-[3rem]">
+            <span className=" text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold text-[1.8rem] sm:text-[3rem]">
               OUR NEXT
             </span>
-            <span className=" text-orange-500 font-aref font-extrabold text-[3rem]">
+            <span className=" text-orange-500 font-aref font-extrabold text-[1.8rem] sm:text-[3rem]">
               &nbsp;OUTREACH
             </span>
           </div>
 
-          <div className="flex w-[90%] gap-10 items-center">
+          <div className="flex flex-col [@media(min-width:700px)]:flex-row w-[90%] gap-5 sm:gap-10 items-center mt-4 sm:mt-0">
             {/* LEFT COMPONENT GALLERY */}
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 order-2 ">
               <div className="w-full  max-w-5xl mx-auto py-10">
                 <div
                   className="w-full max-w-5xl mx-auto p-4"
@@ -358,6 +358,7 @@ function Card({ card, index, activeIndex, totalCards }: CardProps) {
   return (
     <motion.div
       className="absolute w-[300px] md:w-[350px] h-[100%]"
+      id="outreach"
       style={{
         transformStyle: "preserve-3d",
       }}

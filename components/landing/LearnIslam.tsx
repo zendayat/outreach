@@ -47,7 +47,10 @@ const LearnIslam = () => {
   const { title, thumbnail } = featuredArticle;
 
   return (
-    <div className="relative flex w-full min-h-screen flex-col items-center">
+    <div
+      className="relative flex w-full min-h-screen flex-col items-center"
+      id="learn-islam"
+    >
       {/* Background */}
       <img
         src="../assets/bluebg.png"
@@ -65,16 +68,16 @@ const LearnIslam = () => {
                 SEEK THE TRUTH AND IT SHALL SET YOU FREE
               </span>
             </div>
-            <span className=" text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold text-[3rem]">
+            <span className=" text-cyan-300 [-webkit-text-stroke:1px_cyan] font-plex font-extrabold  text-[1.8rem] sm:text-[3rem]">
               A LITTLE READ
             </span>
-            <span className=" text-orange-500 font-plex font-extrabold text-[3rem]">
+            <span className=" text-orange-500 font-plex font-extrabold  text-[1.8rem] sm:text-[3rem]">
               &nbsp;ABOUT ISLAM
             </span>
           </div>
-          <div className=" flex justify-between w-[90vw] ">
+          <div className=" flex flex-col md:flex-row justify-between w-[90vw] ">
             <div className=" items-center">
-              <div className="relative w-[50vw] h-[60vh] border-orange-500 border-2 ">
+              <div className="relative w-full [@media(min-width:850px)]:w-[50vw] h-[60vh] border-orange-500 border-2 ">
                 <Image
                   src={thumbnail}
                   alt={title}
@@ -95,17 +98,17 @@ const LearnIslam = () => {
                   </div>
                 </div>
               </div>
-              <div className=" mt-4">
-                <button className="mx-5 text-[#0b0257] font-['Plex_Sans',sans-serif] font-bold bg-orange-400 p-2 border-2 border-white w-[40vw] flex items-center justify-center gap-2">
+              <div className=" mt-4 ">
+                <button className="mx-5 text-[#0b0257] font-['Plex_Sans',sans-serif] font-bold bg-orange-400 p-2 border-2 border-white w-[70%] sm:w-[40vw] flex items-center justify-center gap-2">
                   READ MORE ARTICLES
                 </button>
               </div>
             </div>
-            <div className="grid grid-cols-1 gap-3">
+            <div className="grid grid-cols-1 gap-3 [@media(max-width:640px)]: mt-4">
               {articles.slice(0, 2).map((article) => (
                 <div
                   key={article.key}
-                  className="relative w-[30vw] h-[30vh] border-2 border-cyan-300"
+                  className="relative w-full [@media(min-width:700px)]:w-[30vw] h-[30vh] border-2 border-cyan-300"
                 >
                   <Image
                     src={article.thumbnail}
