@@ -13,6 +13,8 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.4.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.118.0",
     "@tailgrids/cli": "^1.4.3",
     "@tailgrids/icons": "^2.0.1",
     "@wds-utils/cn": "^0.0.2",
