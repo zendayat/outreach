@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -10,16 +11,89 @@ import {
   Eye,
   EyeOff,
 } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
 
 export default function Login() {
+  const router = useRouter();
+
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    // TODO: Connect to your authentication system.
+    if (isSubmitting) return;
+
+    setErrorMessage("");
+    setIsSubmitting(true);
+
+    try {
+      const supabase = createClient();
+
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (error) {
+        setErrorMessage(
+          "Unable to sign in. Please check your email and password.",
+        );
+        return;
+      }
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError || !user) {
+        await supabase.auth.signOut();
+        setErrorMessage("Unable to verify your account. Please try again.");
+        return;
+      }
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("role, student_status")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profileError || !profile) {
+        await supabase.auth.signOut();
+        setErrorMessage(
+          "Your account profile could not be verified. Please contact IICK.",
+        );
+        return;
+      }
+
+      if (profile.role === "admin" || profile.role === "superadmin") {
+        router.replace("/admin");
+        router.refresh();
+        return;
+      }
+
+      if (profile.role === "student") {
+        if (profile.student_status !== "approved") {
+          router.replace("/student/pending");
+        } else {
+          router.replace("/student");
+        }
+
+        router.refresh();
+        return;
+      }
+
+      await supabase.auth.signOut();
+      setErrorMessage("Your account has an unrecognized access role.");
+    } catch {
+      setErrorMessage("Something went wrong. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -47,7 +121,7 @@ export default function Login() {
         </div>
 
         {/* Login content */}
-        <section className="mx-auto flex w-[90vw] sm:w-[60%] flex-1 flex-col justify-center px-5 py-12">
+        <section className="mx-auto flex w-[90vw] flex-1 flex-col justify-center px-5 py-12 sm:w-[60%]">
           {/* Branded heading */}
           <header className="mb-8 text-center">
             <div className="mx-auto mb-5 w-fit border border-cyan-400 px-3 py-1.5">
@@ -57,10 +131,10 @@ export default function Login() {
             </div>
 
             <h1 className="font-plex font-extrabold leading-tight">
-              <span className="text-cyan-300 text-[1.8rem] sm:text-[3rem]">
+              <span className="text-[1.8rem] text-cyan-300 sm:text-[3rem]">
                 WELCOME BACK
               </span>
-              <span className="block text-orange-500 text-[1rem]">
+              <span className="block text-[1rem] text-orange-500">
                 BRINGING THE MESSAGE OF TRUTH TO THE WORLD
               </span>
             </h1>
@@ -111,7 +185,8 @@ export default function Login() {
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     required
-                    className="h-12 w-full border border-white/15 bg-[#07172e] pl-11 pr-4 text-sm text-white outline-none transition-colors placeholder:text-slate-500 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
+                    disabled={isSubmitting}
+                    className="h-12 w-full border border-white/15 bg-[#07172e] pl-11 pr-4 text-sm text-white outline-none transition-colors placeholder:text-slate-500 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 disabled:opacity-60"
                   />
                 </div>
               </div>
@@ -141,7 +216,8 @@ export default function Login() {
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     required
-                    className="h-12 w-full border border-white/15 bg-[#07172e] pl-11 pr-12 text-sm text-white outline-none transition-colors placeholder:text-slate-500 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
+                    disabled={isSubmitting}
+                    className="h-12 w-full border border-white/15 bg-[#07172e] pl-11 pr-12 text-sm text-white outline-none transition-colors placeholder:text-slate-500 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 disabled:opacity-60"
                   />
 
                   <button
@@ -157,13 +233,24 @@ export default function Login() {
                 </div>
               </div>
 
+              {/* Authentication feedback */}
+              {errorMessage && (
+                <p
+                  role="alert"
+                  className="border border-orange-400/40 bg-orange-400/10 px-4 py-3 text-sm leading-6 text-orange-200"
+                >
+                  {errorMessage}
+                </p>
+              )}
+
               {/* Submit */}
               <button
                 type="submit"
-                className="flex h-12 w-full items-center justify-center gap-2 border border-white bg-orange-400 px-5 font-plex text-sm font-extrabold text-[#07172e] transition-colors hover:bg-cyan-300"
+                disabled={isSubmitting}
+                className="flex h-12 w-full items-center justify-center gap-2 border border-white bg-orange-400 px-5 font-plex text-sm font-extrabold text-[#07172e] transition-colors hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-70"
               >
-                SIGN IN
-                <ArrowRight size={17} />
+                {isSubmitting ? "SIGNING IN..." : "SIGN IN"}
+                {!isSubmitting && <ArrowRight size={17} />}
               </button>
             </form>
 
@@ -172,7 +259,7 @@ export default function Login() {
             <p className="text-center text-xs leading-5 text-slate-400">
               Don't have an account?{" "}
               <Link
-                href="/contact"
+                href="/sign"
                 className="font-semibold text-orange-400 transition-colors hover:text-cyan-300"
               >
                 Sign Up

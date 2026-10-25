@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -28,20 +29,88 @@ export default function SignUp() {
   const [isMuslim, setIsMuslim] = useState("");
   const [showInfo, setShowInfo] = useState(false);
   const [privacyConsent, setPrivacyConsent] = useState(false);
+  const supabase = createClient();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isSubmitting) return;
+    setErrorMessage("");
+    setSuccessMessage("");
 
-    if (!isMuslim) return;
+    if (!isMuslim) {
+      setErrorMessage("Please select your Muslim status.");
+      return;
+    }
 
+    // Non-Muslim visitors can use the public resources without an account.
     if (isMuslim === "no") {
       setShowInfo(true);
       return;
     }
 
-    // This is a UI-only signup until authentication is connected.
-    // No account or personal information is saved yet.
-    router.push("/");
+    if (password.length < 8) {
+      setErrorMessage("Your password must be at least 8 characters long.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMessage("Your passwords do not match.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            full_name: name.trim(),
+            gender,
+            date_of_birth: dob,
+            nationality: nationality.trim(),
+          },
+        },
+      });
+
+      if (error) {
+        setErrorMessage(error.message);
+        return;
+      }
+
+      if (!data.user) {
+        setErrorMessage(
+          "We couldn't confirm that your account was created. Please try again.",
+        );
+        return;
+      }
+
+      setPassword("");
+      setConfirmPassword("");
+
+      if (!data.session) {
+        setSuccessMessage(
+          "Your registration has been received. Check your email for a confirmation link before signing in. Your student access will still require approval.",
+        );
+      } else {
+        setSuccessMessage(
+          "Your account has been created. Your student access is pending administrator approval.",
+        );
+      }
+    } catch {
+      setErrorMessage(
+        "Something went wrong while creating your account. Please try again.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function continueAsGuest() {
@@ -178,6 +247,42 @@ export default function SignUp() {
                     className={`${inputClass} pl-11`}
                   />
                 </div>
+              </div>
+
+              <div>
+                <label htmlFor="password" className={labelClass}>
+                  Password
+                </label>
+                <input
+                  id="password"
+                  name="password"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className={inputClass}
+                  placeholder="At least 8 characters"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="confirmPassword" className={labelClass}>
+                  Confirm Password
+                </label>
+                <input
+                  id="confirmPassword"
+                  name="confirmPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  className={inputClass}
+                  placeholder="Enter your password again"
+                />
               </div>
 
               {/* Gender + account type */}
@@ -338,12 +443,28 @@ export default function SignUp() {
                 </span>
               </label>
 
+              {errorMessage && (
+                <p role="alert" className="text-sm text-red-300">
+                  {errorMessage}
+                </p>
+              )}
+
+              {successMessage && (
+                <p role="status" className="text-sm text-cyan-300">
+                  {successMessage}{" "}
+                  <Link href="/login" className="underline underline-offset-4">
+                    Sign in
+                  </Link>
+                </p>
+              )}
+
               {/* Submit */}
               <button
                 type="submit"
+                disabled={isSubmitting}
                 className="flex h-12 w-full items-center justify-center gap-2 border border-white bg-orange-400 px-5 font-plex text-sm font-extrabold text-[#07172e] transition-colors hover:bg-cyan-300"
               >
-                CREATE PROFILE
+                {isSubmitting ? "CREATING ACCOUNT..." : "CREATE PROFILE"}
                 <ArrowRight size={17} />
               </button>
             </form>
