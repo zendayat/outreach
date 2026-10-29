@@ -58,14 +58,21 @@ export default function Login() {
 
       const { data: profile, error: profileError } = await supabase
         .from("profiles")
-        .select("role, student_status")
+        .select("role, student_status, account_status")
         .eq("id", user.id)
         .maybeSingle();
-
       if (profileError || !profile) {
         await supabase.auth.signOut();
         setErrorMessage(
           "Your account profile could not be verified. Please contact IICK.",
+        );
+        return;
+      }
+      // Fix: Deny access to blocked accounts.
+      if (profile.account_status !== "active") {
+        await supabase.auth.signOut();
+        setErrorMessage(
+          "Your account is currently blocked. Please contact IICK for assistance.",
         );
         return;
       }
