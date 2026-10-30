@@ -29,14 +29,17 @@ export default async function AdminPage() {
   // Fix: Read the user's authoritative role from their profile.
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("full_name, email, role")
+    .select("full_name, email, role, account_status")
     .eq("id", user.id)
     .maybeSingle();
 
   if (profileError || !profile) {
     redirect("/");
   }
-
+  // Fix: No access to dashboard for blocked accounts
+  if (profile.account_status !== "active") {
+    redirect("/login");
+  }
   // Fix: Only administrators can access this route.
   if (profile.role !== "admin" && profile.role !== "superadmin") {
     redirect("/");
@@ -70,9 +73,13 @@ export default async function AdminPage() {
           .select("id", { count: "exact", head: true })
           .eq("role", "student")
           .eq("student_status", "pending"),
-        supabase.from("new_reverts").select("id", { count: "exact", head: true }),
+        supabase
+          .from("new_reverts")
+          .select("id", { count: "exact", head: true }),
         supabase.from("questions").select("id", { count: "exact", head: true }),
-        supabase.from("volunteers").select("id", { count: "exact", head: true }),
+        supabase
+          .from("volunteers")
+          .select("id", { count: "exact", head: true }),
         supabase.from("posts").select("id", { count: "exact", head: true }),
       ]);
 
