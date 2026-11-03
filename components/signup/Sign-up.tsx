@@ -76,6 +76,8 @@ export default function SignUp() {
             gender,
             date_of_birth: dob,
             nationality: nationality.trim(),
+            account_type_requested:
+              accountType === "admin" ? "admin" : "student",
           },
         },
       });
@@ -97,11 +99,15 @@ export default function SignUp() {
 
       if (!data.session) {
         setSuccessMessage(
-          "Your registration has been received. Check your email for a confirmation link before signing in. Your student access will still require approval.",
+          accountType === "admin"
+            ? "Your administrator application has been received. Check your email for a confirmation link. Your application will require superadministrator approval."
+            : "Your registration has been received. Check your email for a confirmation link before signing in. Your student access will still require approval.",
         );
       } else {
         setSuccessMessage(
-          "Your account has been created. Your student access is pending administrator approval.",
+          accountType === "admin"
+            ? "Your account has been created and your administrator application is pending superadministrator approval."
+            : "Your account has been created. Your student access is pending administrator approval.",
         );
       }
     } catch {
