@@ -17,3 +17,6 @@ pnpm-debug.log*
 
 # OS
 .DS_Store
+# Local IICK test seed credentials and manifest
+iick-test-credentials.json
+iick-test-seed-manifest.json
