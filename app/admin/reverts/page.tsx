@@ -28,13 +28,14 @@ export default async function AdminRevertsPage({
   // Fix: Verify the authenticated user's authoritative admin role.
   const { data: adminProfile, error: adminError } = await supabase
     .from("profiles")
-    .select("full_name, role")
+    .select("full_name, role, account_status")
     .eq("id", user.id)
     .maybeSingle();
 
   if (
     adminError ||
     !adminProfile ||
+    adminProfile.account_status !== "active" ||
     (adminProfile.role !== "admin" && adminProfile.role !== "superadmin")
   ) {
     redirect("/");

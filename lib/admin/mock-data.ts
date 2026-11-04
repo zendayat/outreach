@@ -10,6 +10,7 @@ export type MockAdminProfile = {
   role: string | null;
   is_revert: boolean;
   student_status: string | null;
+  account_status: "active" | "blocked";
   created_at: string;
 };
 
@@ -23,6 +24,7 @@ export const mockAdminProfiles: MockAdminProfile[] = [
     role: "superadmin",
     is_revert: false,
     student_status: null,
+    account_status: "active",
     created_at: "2026-10-20T09:00:00.000Z",
   },
   {
@@ -34,6 +36,7 @@ export const mockAdminProfiles: MockAdminProfile[] = [
     role: "admin",
     is_revert: false,
     student_status: null,
+    account_status: "active",
     created_at: "2026-10-19T10:30:00.000Z",
   },
   {
@@ -45,6 +48,7 @@ export const mockAdminProfiles: MockAdminProfile[] = [
     role: "admin",
     is_revert: false,
     student_status: null,
+    account_status: "active",
     created_at: "2026-10-18T08:15:00.000Z",
   },
   {
@@ -56,6 +60,7 @@ export const mockAdminProfiles: MockAdminProfile[] = [
     role: "student",
     is_revert: true,
     student_status: "pending",
+    account_status: "active",
     created_at: "2026-10-17T11:45:00.000Z",
   },
   {
@@ -67,6 +72,7 @@ export const mockAdminProfiles: MockAdminProfile[] = [
     role: "student",
     is_revert: true,
     student_status: "approved",
+    account_status: "active",
     created_at: "2026-10-16T14:20:00.000Z",
   },
   {
@@ -78,6 +84,7 @@ export const mockAdminProfiles: MockAdminProfile[] = [
     role: "student",
     is_revert: false,
     student_status: "pending",
+    account_status: "active",
     created_at: "2026-10-15T07:40:00.000Z",
   },
   {
@@ -89,6 +96,7 @@ export const mockAdminProfiles: MockAdminProfile[] = [
     role: "student",
     is_revert: true,
     student_status: "approved",
+    account_status: "active",
     created_at: "2026-10-14T12:00:00.000Z",
   },
   {
@@ -100,6 +108,7 @@ export const mockAdminProfiles: MockAdminProfile[] = [
     role: "student",
     is_revert: false,
     student_status: "pending",
+    account_status: "active",
     created_at: "2026-10-13T16:10:00.000Z",
   },
 ];
@@ -156,6 +165,17 @@ export const mockNewReverts: MockNewRevert[] = [
     created_at: "2026-10-20T11:45:00.000Z",
   },
 ];
+export type MockVolunteer = {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  location: string;
+  available_from: string;
+  experience: string;
+  status: string;
+  submitted_at: string;
+};
 
 export const mockQuestions: MockAdminRecord[] = [
   { id: "mock-question-001", created_at: "2026-10-23T12:00:00.000Z" },
@@ -223,8 +243,5 @@ export const mockPendingApprovals = mockAdminProfiles.filter(
     profile.role === "student" && profile.student_status === "pending",
 );
 
-export const mockVolunteers: MockAdminRecord[] = [
-  { id: "mock-volunteer-001", created_at: "2026-10-23T10:00:00.000Z" },
-  { id: "mock-volunteer-002", created_at: "2026-10-22T11:15:00.000Z" },
-  { id: "mock-volunteer-003", created_at: "2026-10-20T16:30:00.000Z" },
-];
+// Fix: Keep volunteer fixtures empty until genuine test records are explicitly approved.
+export const mockVolunteers: MockVolunteer[] = [];

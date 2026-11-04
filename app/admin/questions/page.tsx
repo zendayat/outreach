@@ -22,13 +22,14 @@ export default async function AdminQuestionsPage() {
   // Fix: Only authenticated administrators may access this page.
   const { data: adminProfile, error: adminError } = await supabase
     .from("profiles")
-    .select("full_name, email, role")
+    .select("full_name, email, role, account_status")
     .eq("id", user.id)
     .maybeSingle();
 
   if (
     adminError ||
     !adminProfile ||
+    adminProfile.account_status !== "active" ||
     (adminProfile.role !== "admin" && adminProfile.role !== "superadmin")
   ) {
     redirect("/");
