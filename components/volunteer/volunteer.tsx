@@ -11,57 +11,48 @@ import {
   MapPin,
   UserRound,
   Mail,
+  Phone,
   CheckCircle2,
 } from "lucide-react";
-
-const RECIPIENT_EMAIL = "YOUR_IICK_EMAIL@example.com";
+import { submitVolunteerApplication } from "@/app/volunteer/actions";
 
 export default function Volunteer() {
   const [hasExperience, setHasExperience] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const form = event.currentTarget;
 
-    if (!form.reportValidity()) return;
+    if (!form.reportValidity() || submitting) return;
 
     const formData = new FormData(form);
 
-    const name = String(formData.get("name") ?? "").trim();
-    const email = String(formData.get("email") ?? "").trim();
-    const location = String(formData.get("location") ?? "").trim();
-    const availableFrom = String(formData.get("availableFrom") ?? "");
-    const experience = String(formData.get("experience") ?? "");
-    const experienceDetails = String(
-      formData.get("experienceDetails") ?? "",
-    ).trim();
+    const result = await submitVolunteerApplication({
+      fullName: String(formData.get("name") ?? "").trim(),
+      email: String(formData.get("email") ?? "").trim(),
+      phone: String(formData.get("phone") ?? "").trim(),
+      location: String(formData.get("location") ?? "").trim(),
+      availableFrom: String(formData.get("availableFrom") ?? ""),
+      hasExperience: hasExperience as "Yes" | "No",
+      experienceDetails: String(formData.get("experienceDetails") ?? "").trim(),
+      acceptedTerms: formData.get("terms") === "on",
+    });
 
-    const subject = `Volunteer Application - ${name}`;
+    setSubmitting(false);
 
-    const body = [
-      "IICK VOLUNTEER APPLICATION",
-      "",
-      `Full name: ${name}`,
-      `Email address: ${email}`,
-      `Location: ${location}`,
-      `Available from: ${availableFrom}`,
-      `Agreed to terms and requirements: ${
-        formData.get("terms") ? "Yes" : "No"
-      }`,
-      `Previous experience: ${experience}`,
-      "",
-      "Experience details:",
-      experienceDetails || "No additional details provided.",
-    ].join("\n");
+    if (result.success) {
+      setSubmitted(true);
+      setErrorMessage("");
+      form.reset();
+      setHasExperience("");
+      return;
+    }
 
-    const mailto = `mailto:${RECIPIENT_EMAIL}?subject=${encodeURIComponent(
-      subject,
-    )}&body=${encodeURIComponent(body)}`;
-
-    window.location.href = mailto;
-    setSubmitted(true);
+    setErrorMessage(result.message);
   }
 
   return (
@@ -156,6 +147,7 @@ export default function Volunteer() {
                       name="name"
                       type="text"
                       autoComplete="name"
+                      maxLength={150}
                       required
                       placeholder="Your full name"
                       className="h-12 w-full border border-white/15 bg-[#07172e] pl-10 pr-3 font-plex text-sm text-white outline-none transition placeholder:text-white/35 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
@@ -180,8 +172,34 @@ export default function Volunteer() {
                       name="email"
                       type="email"
                       autoComplete="email"
+                      maxLength={254}
                       required
                       placeholder="you@example.com"
+                      className="h-12 w-full border border-white/15 bg-[#07172e] pl-10 pr-3 font-plex text-sm text-white outline-none transition placeholder:text-white/35 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="phone"
+                    className="mb-2 block font-plex text-sm font-semibold text-white/90"
+                  >
+                    Phone / WhatsApp *
+                  </label>
+                  <div className="relative">
+                    <Phone
+                      size={17}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-cyan-400"
+                    />
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      maxLength={40}
+                      required
+                      placeholder="+254 7XX XXX XXX"
                       className="h-12 w-full border border-white/15 bg-[#07172e] pl-10 pr-3 font-plex text-sm text-white outline-none transition placeholder:text-white/35 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
                     />
                   </div>
@@ -204,6 +222,7 @@ export default function Volunteer() {
                       name="location"
                       type="text"
                       autoComplete="address-level2"
+                      maxLength={150}
                       required
                       placeholder="Town, city, or area"
                       className="h-12 w-full border border-white/15 bg-[#07172e] pl-10 pr-3 font-plex text-sm text-white outline-none transition placeholder:text-white/35 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
@@ -211,7 +230,7 @@ export default function Volunteer() {
                   </div>
                 </div>
 
-                <div>
+                <div className="sm:col-span-2">
                   <label
                     htmlFor="availableFrom"
                     className="mb-2 block font-plex text-sm font-semibold text-white/90"
@@ -312,6 +331,7 @@ export default function Volunteer() {
                     id="experienceDetails"
                     name="experienceDetails"
                     required
+                    maxLength={5000}
                     rows={4}
                     placeholder="Describe your previous experience, responsibilities, and relevant skills..."
                     className="w-full resize-y border border-white/15 bg-[#07172e] px-4 py-3 font-plex text-sm leading-6 text-white outline-none transition placeholder:text-white/35 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
@@ -331,11 +351,13 @@ export default function Volunteer() {
                       htmlFor="experienceDetails"
                       className="mb-2 block font-plex text-sm font-semibold text-white/90"
                     >
-                      What would you like to contribute? (Optional)
+                      What would you like to contribute? *
                     </label>
                     <textarea
                       id="experienceDetails"
                       name="experienceDetails"
+                      required
+                      maxLength={5000}
                       rows={4}
                       placeholder="Share your interests, skills, or what you hope to learn..."
                       className="w-full resize-y border border-white/15 bg-[#07172e] px-4 py-3 font-plex text-sm leading-6 text-white outline-none transition placeholder:text-white/35 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400"
@@ -347,14 +369,30 @@ export default function Volunteer() {
               {/* Submit */}
               <button
                 type="submit"
-                className="group flex w-full items-center justify-center gap-3 border-2 border-white bg-orange-400 px-5 py-3.5 font-plex font-bold text-[#0b0257] transition hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a1c35]"
+                disabled={submitting || submitted}
+                className="group flex w-full items-center justify-center gap-3 border-2 border-white bg-orange-400 px-5 py-3.5 font-plex font-bold text-[#0b0257] transition hover:bg-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a1c35] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                SUBMIT APPLICATION
-                <ArrowRight
-                  size={19}
-                  className="transition-transform group-hover:translate-x-1"
-                />
+                {submitting
+                  ? "SUBMITTING APPLICATION..."
+                  : submitted
+                    ? "APPLICATION SUBMITTED"
+                    : "SUBMIT APPLICATION"}
+                {!submitting && !submitted && (
+                  <ArrowRight
+                    size={19}
+                    className="transition-transform group-hover:translate-x-1"
+                  />
+                )}
               </button>
+
+              {errorMessage && (
+                <p
+                  role="alert"
+                  className="border border-red-400/30 bg-red-400/5 p-4 font-plex text-sm leading-6 text-red-200"
+                >
+                  {errorMessage}
+                </p>
+              )}
 
               {submitted && (
                 <p
@@ -362,9 +400,8 @@ export default function Volunteer() {
                   className="flex items-start gap-2 border border-cyan-400/30 bg-cyan-400/5 p-4 font-plex text-sm leading-6 text-cyan-100"
                 >
                   <CheckCircle2 size={19} className="mt-0.5 shrink-0" />
-                  Your email application has been prepared. Please complete
-                  sending it in your email application if it opened. If nothing
-                  opened, check your email app setup or contact IICK directly.
+                  Your volunteer application has been received successfully.
+                  Thank you for your interest in serving with IICK.
                 </p>
               )}
             </form>
