@@ -7,7 +7,18 @@ import { mockNewReverts } from "@/lib/admin/mock-data";
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ q?: string }>;
-
+type NewRevert = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  phone: string | null;
+  location: string | null;
+  notes: string | null;
+  status: string;
+  submitted_at: string;
+  contacted_at: string | null;
+  contacted_by: string | null;
+};
 export default async function AdminRevertsPage({
   searchParams,
 }: {
@@ -47,26 +58,59 @@ export default async function AdminRevertsPage({
   const mockMode = isAdminMockMode();
 
   // Fix: Only fictional development records are rendered in mock mode.
-  const reverts = mockMode
-    ? mockNewReverts
-        .filter((revert) =>
-          [
-            revert.full_name,
-            revert.email,
-            revert.phone,
-            revert.location,
-          ]
-            .join(" ")
-            .toLocaleLowerCase()
-            .includes(normalizedQuery),
-        )
-        .sort(
-          (a, b) =>
-            new Date(b.created_at).getTime() -
-            new Date(a.created_at).getTime(),
-        )
-        .slice(0, 100)
-    : [];
+  let reverts: NewRevert[] = [];
+  let revertsError: string | null = null;
+
+  if (mockMode) {
+    reverts = mockNewReverts
+      .filter((revert) =>
+        [revert.full_name, revert.email, revert.phone, revert.location]
+          .join(" ")
+          .toLocaleLowerCase()
+          .includes(normalizedQuery),
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
+      )
+      .slice(0, 100)
+      .map((revert) => ({
+        id: revert.id,
+        full_name: revert.full_name,
+        email: revert.email || null,
+        phone: revert.phone || null,
+        location: revert.location || null,
+        notes: null,
+        status: "pending",
+        submitted_at: revert.created_at,
+        contacted_at: null,
+        contacted_by: null,
+      }));
+  } else {
+    let request = supabase
+      .from("new_reverts")
+      .select(
+        "id, full_name, email, phone, location, notes, status, submitted_at, contacted_at, contacted_by",
+      )
+      .order("submitted_at", { ascending: false })
+      .limit(100);
+
+    if (query) {
+      const escapedQuery = query.replace(/[,%()]/g, "");
+      request = request.or(
+        `full_name.ilike.%${escapedQuery}%,email.ilike.%${escapedQuery}%,phone.ilike.%${escapedQuery}%,location.ilike.%${escapedQuery}%`,
+      );
+    }
+
+    const { data, error } = await request;
+
+    if (error) {
+      console.error("Failed to load new revert enquiries:", error);
+      revertsError = "We couldn't load registrations. Please try again.";
+    } else {
+      reverts = (data ?? []) as NewRevert[];
+    }
+  }
 
   const inputClass =
     "mt-2 w-full rounded-xl border border-white/10 bg-[#0b203d] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400/60 focus:ring-2 focus:ring-cyan-400/10";
@@ -92,8 +136,8 @@ export default async function AdminRevertsPage({
                 New Reverts
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
-                Review outreach registrations and find contact details to
-                follow up with people who have recently embraced Islam.
+                Review outreach registrations and find contact details to follow
+                up with people who have recently embraced Islam.
               </p>
             </div>
 
@@ -117,9 +161,7 @@ export default async function AdminRevertsPage({
             </div>
 
             <span className="text-sm text-slate-400">
-              {mockMode
-                ? `${reverts.length} registration${reverts.length === 1 ? "" : "s"} shown`
-                : "Live records unavailable"}
+              {`${reverts.length} registration${reverts.length === 1 ? "" : "s"} shown`}
             </span>
           </div>
 
@@ -156,15 +198,16 @@ export default async function AdminRevertsPage({
             </div>
           </form>
 
-          {!mockMode ? (
-            <div className="rounded-2xl border border-amber-300/20 bg-amber-300/[0.05] p-6 sm:p-8">
+          {revertsError ? (
+            <div
+              role="alert"
+              className="rounded-2xl border border-amber-300/20 bg-amber-300/[0.05] p-6 sm:p-8"
+            >
               <p className="text-sm font-semibold text-amber-200">
-                Live registration details are not configured on this page yet.
+                Unable to load registrations
               </p>
               <p className="mt-2 text-sm leading-6 text-slate-400">
-                The database table exists in the dashboard count query, but its
-                contact-field names have not been verified. No sample records
-                are being shown as real registrations.
+                {revertsError}
               </p>
             </div>
           ) : reverts.length === 0 ? (
@@ -187,7 +230,7 @@ export default async function AdminRevertsPage({
                         {revert.full_name}
                       </h3>
                       <p className="mt-1 text-sm text-slate-400">
-                        {revert.location}
+                        {revert.location || "Location not provided"}
                       </p>
                     </div>
                     <span className="inline-flex w-fit items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-3 py-1.5 text-xs font-medium text-cyan-300">
@@ -200,30 +243,42 @@ export default async function AdminRevertsPage({
                       <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-500">
                         Email
                       </p>
-                      <a
-                        href={`mailto:${revert.email}`}
-                        className="break-all text-slate-200 transition hover:text-cyan-300"
-                      >
-                        {revert.email}
-                      </a>
+
+                      {revert.email ? (
+                        <a
+                          href={`mailto:${revert.email}`}
+                          className="break-all text-slate-200 transition hover:text-cyan-300"
+                        >
+                          {revert.email}
+                        </a>
+                      ) : (
+                        <p className="text-slate-400">Email not provided</p>
+                      )}
                     </div>
                     <div>
                       <p className="mb-1 text-xs font-medium uppercase tracking-wider text-slate-500">
                         Phone
                       </p>
-                      <a
-                        href={`tel:${revert.phone}`}
-                        className="text-slate-200 transition hover:text-cyan-300"
-                      >
-                        {revert.phone}
-                      </a>
+
+                      {revert.phone ? (
+                        <a
+                          href={`tel:${revert.phone}`}
+                          className="text-slate-200 transition hover:text-cyan-300"
+                        >
+                          {revert.phone}
+                        </a>
+                      ) : (
+                        <p className="text-slate-400">
+                          Phone number not provided
+                        </p>
+                      )}
                     </div>
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
                     <p className="text-xs text-slate-500">
                       Registered{" "}
-                      {new Date(revert.created_at).toLocaleDateString(
+                      {new Date(revert.submitted_at).toLocaleDateString(
                         "en-KE",
                         {
                           day: "numeric",
@@ -233,12 +288,18 @@ export default async function AdminRevertsPage({
                         },
                       )}
                     </p>
-                    <a
-                      href={`mailto:${revert.email}?subject=${encodeURIComponent("Following up on your IICK registration")}`}
-                      className="inline-flex min-h-10 items-center justify-center rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-[#07172e] transition hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-200"
-                    >
-                      Reach out <span className="ml-2" aria-hidden="true">↗</span>
-                    </a>
+
+                    {revert.email && (
+                      <a
+                        href={`mailto:${revert.email}?subject=${encodeURIComponent("Following up on your IICK registration")}`}
+                        className="inline-flex min-h-10 items-center justify-center rounded-xl bg-cyan-400 px-4 py-2 text-sm font-semibold text-[#07172e] transition hover:bg-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-200"
+                      >
+                        Reach out{" "}
+                        <span className="ml-2" aria-hidden="true">
+                          ↗
+                        </span>
+                      </a>
+                    )}
                   </div>
                 </article>
               ))}
