@@ -20,3 +20,5 @@ pnpm-debug.log*
 # Local IICK test seed credentials and manifest
 iick-test-credentials.json
 iick-test-seed-manifest.json
+
+*.bak
