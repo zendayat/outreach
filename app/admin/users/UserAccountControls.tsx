@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { deleteUserAccount, manageUserAccount } from "./actions";
 
@@ -9,56 +10,148 @@ type ConfirmationAction = AccountAction | "delete";
 
 type Props = {
   userId: string;
+  userRole: string | null;
+  viewerRole: string;
   studentStatus: string | null;
   accountStatus: string | null | undefined;
   isMock: boolean;
-  userRole?: string;
-  viewerRole?: string;
 };
 
 export default function UserAccountControls({
   userId,
+  userRole,
+  viewerRole,
   studentStatus,
   accountStatus,
   isMock,
-  userRole = "student",
-  viewerRole = "admin",
 }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [pendingAction, setPendingAction] = useState<ConfirmationAction | null>(
+  const [isOpen, setIsOpen] = useState(false);
+  const [modalAction, setModalAction] = useState<ConfirmationAction | null>(
     null,
   );
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
 
-  const confirmButtonRef = useRef<HTMLButtonElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const deleteInputRef = useRef<HTMLInputElement>(null);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const confirmButtonRef = useRef<HTMLButtonElement>(null);
 
   const isSuperadmin = viewerRole === "superadmin";
   const isStudent = userRole === "student";
   const isAdmin = userRole === "admin";
+  const isBlocked = accountStatus === "blocked";
 
-  const canManage =
-    userRole !== "superadmin" && (isStudent || (isAdmin && isSuperadmin));
+  const canManage = isStudent || (isAdmin && isSuperadmin);
 
   const canDelete = isSuperadmin && (isStudent || isAdmin);
 
-  const isBlocked = accountStatus === "blocked";
-
-  const availableActions: AccountAction[] = [];
+  const actions: ConfirmationAction[] = [];
 
   if (canManage) {
     if (isStudent && studentStatus === "pending" && !isBlocked) {
-      availableActions.push("approve_student");
+      actions.push("approve_student");
     }
 
-    availableActions.push(isBlocked ? "unblock" : "block");
+    if (accountStatus === "active") {
+      actions.push("block");
+    } else if (isBlocked) {
+      actions.push("unblock");
+    }
   }
 
-  const getActionLabel = (action: ConfirmationAction) => {
+  if (canDelete) {
+    actions.push("delete");
+  }
+
+  // Close the dropdown when clicking outside it.
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+        toggleRef.current?.focus();
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen]);
+
+  // Focus management for the confirmation modal.
+  useEffect(() => {
+    if (!modalAction) return;
+
+    if (modalAction === "delete") {
+      deleteInputRef.current?.focus();
+    } else {
+      confirmButtonRef.current?.focus();
+    }
+
+    const handleModalKeydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+
+        if (!isPending) {
+          setModalAction(null);
+          setDeleteConfirmation("");
+        }
+
+        return;
+      }
+
+      if (event.key !== "Tab" || !modalRef.current) {
+        return;
+      }
+
+      const focusable = Array.from(
+        modalRef.current.querySelectorAll<HTMLElement>(
+          "button:not([disabled]), input:not([disabled])",
+        ),
+      );
+
+      if (!focusable.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleModalKeydown);
+
+    return () => {
+      document.removeEventListener("keydown", handleModalKeydown);
+      toggleRef.current?.focus();
+    };
+  }, [modalAction, isPending]);
+
+  const actionLabel = (action: ConfirmationAction) => {
     switch (action) {
       case "approve_student":
         return "Approve student";
@@ -71,61 +164,44 @@ export default function UserAccountControls({
     }
   };
 
-  const getActionDescription = (action: ConfirmationAction) => {
+  const actionDescription = (action: ConfirmationAction) => {
     switch (action) {
       case "approve_student":
-        return "Approve this student's account? This will update their student approval status.";
+        return "Approve this student's account? Their student approval status will be updated.";
       case "block":
         return "Block this account? The user will lose access until the account is unblocked.";
       case "unblock":
         return "Restore access to this account?";
       case "delete":
-        return "This permanently deletes the account and its associated authentication record. This action cannot be undone. Accounts that own posts cannot be deleted.";
+        return "This permanently deletes the account and its authentication record. This action cannot be undone. Accounts that still own posts cannot be deleted.";
     }
   };
 
-  useEffect(() => {
-    if (!pendingAction) return;
+  const openConfirmation = (action: ConfirmationAction) => {
+    if (isMock || isPending) return;
 
-    if (pendingAction === "delete") {
-      deleteInputRef.current?.focus();
-    } else {
-      confirmButtonRef.current?.focus();
-    }
-
-    return () => {
-      triggerRef.current?.focus();
-    };
-  }, [pendingAction]);
+    setIsOpen(false);
+    setMessage("");
+    setIsError(false);
+    setDeleteConfirmation("");
+    setModalAction(action);
+  };
 
   const closeModal = () => {
     if (isPending) return;
 
-    setPendingAction(null);
+    setModalAction(null);
     setDeleteConfirmation("");
-  };
-
-  const openModal = (
-    action: ConfirmationAction,
-    trigger: HTMLButtonElement,
-  ) => {
-    if (isPending || isMock) return;
-
-    triggerRef.current = trigger;
-    setMessage("");
-    setIsError(false);
-    setDeleteConfirmation("");
-    setPendingAction(action);
   };
 
   const confirmAction = () => {
-    if (!pendingAction || isPending || isMock) return;
+    if (!modalAction || isPending || isMock) return;
 
-    if (pendingAction === "delete" && deleteConfirmation !== "DELETE") {
+    if (modalAction === "delete" && deleteConfirmation !== "DELETE") {
       return;
     }
 
-    const action = pendingAction;
+    const action = modalAction;
 
     startTransition(async () => {
       try {
@@ -138,61 +214,88 @@ export default function UserAccountControls({
         setIsError(!result.success);
 
         if (result.success) {
-          setPendingAction(null);
+          setModalAction(null);
           setDeleteConfirmation("");
           router.refresh();
         }
       } catch {
+        setMessage(
+          "An unexpected error occurred. Check the account status before retrying.",
+        );
         setIsError(true);
-        setMessage("Something went wrong. Please try again.");
-        setPendingAction(null);
       }
     });
   };
 
-  if (!canManage && !canDelete) {
+  // No controls for superadmin accounts or unauthorized viewers.
+  if (!actions.length) {
     return null;
   }
 
   return (
     <>
       <div className="mt-4 border-t border-white/[0.08] pt-4">
-        <div className="flex flex-wrap items-center gap-3">
-          {availableActions.map((action) => (
-            <button
-              key={action}
-              type="button"
-              disabled={isPending || isMock}
-              onClick={(event) => openModal(action, event.currentTarget)}
-              title={
-                isMock
-                  ? "Account changes are unavailable in mock mode."
-                  : undefined
-              }
-              className={`rounded-lg border px-4 py-2 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                action === "block"
-                  ? "border-orange-400/30 bg-orange-400/10 text-orange-300 hover:bg-orange-400/20"
-                  : "border-cyan-400/30 bg-cyan-400/10 text-cyan-300 hover:bg-cyan-400/20"
-              }`}
-            >
-              {isPending ? "Processing..." : getActionLabel(action)}
-            </button>
-          ))}
+        <div ref={dropdownRef} className="relative inline-block">
+          <button
+            ref={toggleRef}
+            type="button"
+            aria-expanded={isOpen}
+            aria-controls={`manage-actions-${userId}`}
+            disabled={isPending || isMock}
+            onClick={() => setIsOpen((previous) => !previous)}
+            title={
+              isMock
+                ? "Account management is disabled in mock mode."
+                : undefined
+            }
+            className="inline-flex items-center gap-3 rounded-lg border border-cyan-400/30 bg-cyan-400/10 px-4 py-2.5 text-xs font-semibold text-cyan-300 transition hover:bg-cyan-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {isPending
+              ? "Processing..."
+              : isMock
+                ? "Unavailable in mock mode"
+                : "Manage account"}
 
-          {canDelete && (
-            <button
-              type="button"
-              disabled={isPending || isMock}
-              onClick={(event) => openModal("delete", event.currentTarget)}
-              title={
-                isMock
-                  ? "Account deletion is unavailable in mock mode."
-                  : undefined
-              }
-              className="rounded-lg border border-red-400/30 bg-red-400/10 px-4 py-2 text-xs font-semibold text-red-300 transition hover:bg-red-400/20 disabled:cursor-not-allowed disabled:opacity-40"
+            <svg
+              aria-hidden="true"
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={`transition-transform ${isOpen ? "rotate-180" : ""}`}
             >
-              Delete account
-            </button>
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
+
+          {isOpen && (
+            <div
+              id={`manage-actions-${userId}`}
+              className="absolute left-0 top-full z-20 mt-2 w-56 overflow-hidden rounded-xl border border-white/15 bg-[#0b203d] p-1.5 shadow-2xl"
+            >
+              {actions.map((action) => (
+                <button
+                  key={action}
+                  type="button"
+                  onClick={() => openConfirmation(action)}
+                  className={`block w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition ${
+                    action === "delete"
+                      ? "text-red-300 hover:bg-red-400/10"
+                      : action === "block"
+                        ? "text-orange-300 hover:bg-orange-400/10"
+                        : "text-cyan-300 hover:bg-cyan-400/10"
+                  } ${
+                    action === "delete" ? "mt-1 border-t border-white/10" : ""
+                  }`}
+                >
+                  {actionLabel(action)}
+                </button>
+              ))}
+            </div>
           )}
         </div>
 
@@ -208,118 +311,121 @@ export default function UserAccountControls({
         )}
       </div>
 
-      {pendingAction && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#020b19]/85 px-4 py-8 backdrop-blur-sm"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") {
-              event.preventDefault();
-              closeModal();
-            }
-          }}
-        >
+      {modalAction &&
+        typeof document !== "undefined" &&
+        createPortal(
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="account-confirm-title"
-            aria-describedby="account-confirm-description"
-            className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b1e38] p-6 text-white shadow-2xl sm:p-8"
+            className="fixed inset-0 z-[100] flex items-center justify-center bg-[#020b19]/85 px-4 py-8 backdrop-blur-sm"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                closeModal();
+              }
+            }}
           >
             <div
-              className={`mb-5 flex h-12 w-12 items-center justify-center rounded-xl border text-xl ${
-                pendingAction === "delete"
-                  ? "border-red-400/20 bg-red-400/10 text-red-300"
-                  : "border-orange-400/20 bg-orange-400/10 text-orange-300"
-              }`}
-              aria-hidden="true"
+              ref={modalRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`confirm-title-${userId}`}
+              aria-describedby={`confirm-description-${userId}`}
+              className="w-full max-w-md rounded-2xl border border-white/10 bg-[#0b1e38] p-6 text-white shadow-2xl sm:p-8"
             >
-              {pendingAction === "delete" ? "!" : "?"}
-            </div>
-
-            <h2
-              id="account-confirm-title"
-              className="text-xl font-bold tracking-tight"
-            >
-              {getActionLabel(pendingAction)}
-            </h2>
-
-            <p
-              id="account-confirm-description"
-              className="mt-3 text-sm leading-6 text-slate-400"
-            >
-              {getActionDescription(pendingAction)}
-            </p>
-
-            {pendingAction === "delete" && (
-              <div className="mt-6">
-                <label
-                  htmlFor="delete-account-confirmation"
-                  className="mb-2 block text-sm font-medium text-slate-300"
-                >
-                  Type <span className="font-bold text-red-300">DELETE</span> to
-                  confirm
-                </label>
-
-                <input
-                  ref={deleteInputRef}
-                  id="delete-account-confirmation"
-                  type="text"
-                  value={deleteConfirmation}
-                  onChange={(event) =>
-                    setDeleteConfirmation(event.target.value)
-                  }
-                  disabled={isPending}
-                  autoComplete="off"
-                  className="w-full rounded-lg border border-white/15 bg-[#07172e] px-4 py-3 text-sm text-white outline-none transition placeholder:text-slate-500 focus:border-cyan-400"
-                  placeholder="DELETE"
-                />
-              </div>
-            )}
-
-            {message && isError && (
-              <p
-                role="alert"
-                className="mt-4 rounded-lg border border-orange-400/20 bg-orange-400/10 px-4 py-3 text-sm text-orange-200"
-              >
-                {message}
-              </p>
-            )}
-
-            <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <button
-                type="button"
-                onClick={closeModal}
-                disabled={isPending}
-                className="rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-slate-300 transition hover:bg-white/5 disabled:opacity-40"
-              >
-                Cancel
-              </button>
-
-              <button
-                ref={confirmButtonRef}
-                type="button"
-                onClick={confirmAction}
-                disabled={
-                  isPending ||
-                  (pendingAction === "delete" &&
-                    deleteConfirmation !== "DELETE")
-                }
-                className={`rounded-lg border px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
-                  pendingAction === "delete"
-                    ? "border-red-400/30 bg-red-500/20 text-red-200 hover:bg-red-500/30"
-                    : pendingAction === "block"
-                      ? "border-orange-400/30 bg-orange-400/20 text-orange-200 hover:bg-orange-400/30"
-                      : "border-cyan-400/30 bg-cyan-400/20 text-cyan-200 hover:bg-cyan-400/30"
+              <div
+                aria-hidden="true"
+                className={`mb-5 flex h-12 w-12 items-center justify-center rounded-xl border text-xl ${
+                  modalAction === "delete"
+                    ? "border-red-400/20 bg-red-400/10 text-red-300"
+                    : "border-orange-400/20 bg-orange-400/10 text-orange-300"
                 }`}
               >
-                {isPending
-                  ? "Processing..."
-                  : `Confirm ${getActionLabel(pendingAction).toLowerCase()}`}
-              </button>
+                {modalAction === "delete" ? "!" : "?"}
+              </div>
+
+              <h2
+                id={`confirm-title-${userId}`}
+                className="text-xl font-bold tracking-tight"
+              >
+                {actionLabel(modalAction)}
+              </h2>
+
+              <p
+                id={`confirm-description-${userId}`}
+                className="mt-3 text-sm leading-6 text-slate-400"
+              >
+                {actionDescription(modalAction)}
+              </p>
+
+              {modalAction === "delete" && (
+                <div className="mt-6">
+                  <label
+                    htmlFor={`delete-confirmation-${userId}`}
+                    className="mb-2 block text-sm font-medium text-slate-300"
+                  >
+                    Type <span className="font-bold text-red-300">DELETE</span>{" "}
+                    to confirm
+                  </label>
+
+                  <input
+                    ref={deleteInputRef}
+                    id={`delete-confirmation-${userId}`}
+                    type="text"
+                    value={deleteConfirmation}
+                    onChange={(event) =>
+                      setDeleteConfirmation(event.target.value)
+                    }
+                    disabled={isPending}
+                    autoComplete="off"
+                    placeholder="DELETE"
+                    className="w-full rounded-lg border border-white/15 bg-[#07172e] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400"
+                  />
+                </div>
+              )}
+
+              {message && isError && (
+                <p
+                  role="alert"
+                  className="mt-4 rounded-lg border border-orange-400/20 bg-orange-400/10 px-4 py-3 text-sm text-orange-200"
+                >
+                  {message}
+                </p>
+              )}
+
+              <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  disabled={isPending}
+                  className="rounded-lg border border-white/15 px-5 py-3 text-sm font-semibold text-slate-300 transition hover:bg-white/5 disabled:opacity-40"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  ref={confirmButtonRef}
+                  type="button"
+                  onClick={confirmAction}
+                  disabled={
+                    isPending ||
+                    (modalAction === "delete" &&
+                      deleteConfirmation !== "DELETE")
+                  }
+                  className={`rounded-lg border px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                    modalAction === "delete"
+                      ? "border-red-400/30 bg-red-500/20 text-red-200 hover:bg-red-500/30"
+                      : modalAction === "block"
+                        ? "border-orange-400/30 bg-orange-400/20 text-orange-200 hover:bg-orange-400/30"
+                        : "border-cyan-400/30 bg-cyan-400/20 text-cyan-200 hover:bg-cyan-400/30"
+                  }`}
+                >
+                  {isPending
+                    ? "Processing..."
+                    : `Confirm ${actionLabel(modalAction).toLowerCase()}`}
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
