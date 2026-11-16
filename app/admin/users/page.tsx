@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isAdminMockMode } from "@/lib/admin/mock-mode";
 import { mockAdminProfiles } from "@/lib/admin/mock-data";
+import UserAccountControls from "./UserAccountControls";
 
 export const dynamic = "force-dynamic";
 
@@ -31,13 +32,14 @@ export default async function AdminUsersPage({
   // Fix: Read the user's authoritative role.
   const { data: adminProfile, error: adminError } = await supabase
     .from("profiles")
-    .select("full_name, email, role")
+    .select("full_name, email, role, account_status")
     .eq("id", user.id)
     .maybeSingle();
 
   if (
     adminError ||
     !adminProfile ||
+    adminProfile.account_status !== "active" ||
     (adminProfile.role !== "admin" && adminProfile.role !== "superadmin")
   ) {
     redirect("/");
@@ -61,6 +63,7 @@ export default async function AdminUsersPage({
     role: string | null;
     is_revert: boolean;
     student_status: string | null;
+    account_status?: string | null;
     created_at: string | null;
   };
 
@@ -104,7 +107,7 @@ export default async function AdminUsersPage({
     let usersQuery = supabase
       .from("profiles")
       .select(
-        "id, full_name, email, phone, location, role, is_revert, student_status, created_at",
+        "id, full_name, email, phone, location, role, is_revert, student_status, account_status, created_at",
       )
       .order("created_at", { ascending: false })
       .limit(100);
@@ -261,7 +264,7 @@ export default async function AdminUsersPage({
               permissions and RLS policies, then refresh the page.
             </div>
           ) : users && users.length > 0 ? (
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.025]">
+            <div className="rounded-2xl border border-white/10 bg-white/2.5">
               <div className="divide-y divide-white/[0.08]">
                 {users.map((profile) => (
                   <article
@@ -332,6 +335,21 @@ export default async function AdminUsersPage({
                           )
                         : "date unavailable"}
                     </p>
+
+                    {profile.role === "student" &&
+                      ["pending", "approved"].includes(
+                        profile.student_status ?? "",
+                      ) &&
+                      ["active", "blocked"].includes(
+                        profile.account_status ?? "",
+                      ) && (
+                        <UserAccountControls
+                          userId={profile.id}
+                          studentStatus={profile.student_status}
+                          accountStatus={profile.account_status}
+                          isMock={mockMode}
+                        />
+                      )}
                   </article>
                 ))}
               </div>
