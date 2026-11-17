@@ -9,6 +9,8 @@ import {
   ArrowRight,
   UserRound,
   Mail,
+  Phone,
+  MapPin,
   CalendarDays,
   Globe2,
   Users,
@@ -22,6 +24,8 @@ export default function SignUp() {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [locality, setLocality] = useState("");
   const [gender, setGender] = useState("");
   const [accountType, setAccountType] = useState("student");
   const [dob, setDob] = useState("");
@@ -42,6 +46,20 @@ export default function SignUp() {
     if (isSubmitting) return;
     setErrorMessage("");
     setSuccessMessage("");
+    if (!phone.trim()) {
+      setErrorMessage("Phone number is required.");
+      return;
+    }
+
+    if (!/^\+?[0-9()\-\s]{7,25}$/.test(phone.trim())) {
+      setErrorMessage("Please enter a valid phone number.");
+      return;
+    }
+
+    if (!locality.trim()) {
+      setErrorMessage("Locality is required.");
+      return;
+    }
 
     if (!isMuslim) {
       setErrorMessage("Please select your Muslim status.");
@@ -73,6 +91,8 @@ export default function SignUp() {
         options: {
           data: {
             full_name: name.trim(),
+            phone: phone.trim(),
+            location: locality.trim(),
             gender,
             date_of_birth: dob,
             nationality: nationality.trim(),
@@ -134,6 +154,8 @@ export default function SignUp() {
     setIsMuslim("");
     setPrivacyConsent(false);
     setShowInfo(false);
+    setPhone("");
+    setLocality("");
   }
 
   const inputClass =
@@ -252,6 +274,55 @@ export default function SignUp() {
                     required
                     className={`${inputClass} pl-11`}
                   />
+                </div>
+              </div>
+
+              {/* Phone number and locality */}
+              <div className="grid gap-5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="phone" className={labelClass}>
+                    Phone Number <span className="text-orange-400">*</span>
+                  </label>
+
+                  <div className="relative">
+                    <Phone size={18} className={iconClass} />
+
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      placeholder="e.g. +254712345678"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      required
+                      maxLength={25}
+                      className={`${inputClass} pl-11`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="locality" className={labelClass}>
+                    Locality <span className="text-orange-400">*</span>
+                  </label>
+
+                  <div className="relative">
+                    <MapPin size={18} className={iconClass} />
+
+                    <input
+                      id="locality"
+                      name="locality"
+                      type="text"
+                      autoComplete="address-level2"
+                      placeholder="e.g. Nairobi, Mombasa"
+                      value={locality}
+                      onChange={(event) => setLocality(event.target.value)}
+                      required
+                      maxLength={100}
+                      className={`${inputClass} pl-11`}
+                    />
+                  </div>
                 </div>
               </div>
 
