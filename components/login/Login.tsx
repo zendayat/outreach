@@ -77,7 +77,33 @@ export default function Login() {
         return;
       }
 
-      if (profile.role === "admin" || profile.role === "superadmin") {
+      if (profile.role === "admin") {
+        // A pending admin must not gain access based on role alone.
+        const { data: application, error: applicationError } = await supabase
+          .from("admin_applications")
+          .select("status")
+          .eq("user_id", user.id)
+          .maybeSingle();
+
+        if (
+          applicationError ||
+          profile.student_status !== "not_applicable" ||
+          (application && application.status !== "approved")
+        ) {
+          await supabase.auth.signOut();
+
+          setErrorMessage(
+            "Your administrator account is awaiting superadmin approval or is not authorized.",
+          );
+          return;
+        }
+
+        router.replace("/admin");
+        router.refresh();
+        return;
+      }
+
+      if (profile.role === "superadmin") {
         router.replace("/admin");
         router.refresh();
         return;
@@ -85,11 +111,15 @@ export default function Login() {
 
       if (profile.role === "student") {
         if (profile.student_status !== "approved") {
-          router.replace("/student/pending");
-        } else {
-          router.replace("/student");
+          await supabase.auth.signOut();
+
+          setErrorMessage(
+            "Your student account is awaiting administrator approval.",
+          );
+          return;
         }
 
+        router.replace("/student");
         router.refresh();
         return;
       }
