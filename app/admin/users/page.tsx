@@ -336,15 +336,16 @@ export default async function AdminUsersPage({
                         : "date unavailable"}
                     </p>
 
-                    {profile.role === "student" &&
-                      ["pending", "approved"].includes(
-                        profile.student_status ?? "",
-                      ) &&
-                      ["active", "blocked"].includes(
-                        profile.account_status ?? "",
-                      ) && (
+                    {["active", "blocked"].includes(
+                      profile.account_status ?? "",
+                    ) &&
+                      (profile.role === "student" ||
+                        (profile.role === "admin" &&
+                          adminProfile.role === "superadmin")) && (
                         <UserAccountControls
                           userId={profile.id}
+                          userRole={profile.role}
+                          viewerRole={adminProfile.role}
                           studentStatus={profile.student_status}
                           accountStatus={profile.account_status}
                           isMock={mockMode}

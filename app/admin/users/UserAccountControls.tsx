@@ -147,7 +147,6 @@ export default function UserAccountControls({
 
     return () => {
       document.removeEventListener("keydown", handleModalKeydown);
-      toggleRef.current?.focus();
     };
   }, [modalAction, isPending]);
 
@@ -192,6 +191,7 @@ export default function UserAccountControls({
 
     setModalAction(null);
     setDeleteConfirmation("");
+    toggleRef.current?.focus();
   };
 
   const confirmAction = () => {

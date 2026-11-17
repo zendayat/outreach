@@ -57,6 +57,7 @@ export default async function AdminPage() {
     questionsResult,
     volunteersResult,
     postsResult,
+    adminApplicationsResult,
   ] = mockMode
     ? [
         { count: mockAdminProfiles.length, error: null },
@@ -65,6 +66,7 @@ export default async function AdminPage() {
         { count: mockQuestions.length, error: null },
         { count: mockVolunteers.length, error: null },
         { count: mockPosts.length, error: null },
+        { count: 0, error: null },
       ]
     : await Promise.all([
         supabase.from("profiles").select("id", { count: "exact", head: true }),
@@ -81,6 +83,10 @@ export default async function AdminPage() {
           .from("volunteers")
           .select("id", { count: "exact", head: true }),
         supabase.from("posts").select("id", { count: "exact", head: true }),
+        supabase
+          .from("admin_applications")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "pending"),
       ]);
 
   const stats = [
@@ -126,6 +132,13 @@ export default async function AdminPage() {
       description: "Volunteer applications received by the centre.",
       detail: "All applications",
     },
+    {
+      number: "07",
+      title: "Administrator Applications",
+      count: adminApplicationsResult.count,
+      description: "Administrator applications awaiting review.",
+      detail: "Requires review",
+    },
   ];
 
   const hasCountError = [
@@ -135,6 +148,7 @@ export default async function AdminPage() {
     questionsResult,
     volunteersResult,
     postsResult,
+    adminApplicationsResult,
   ].some((result) => result.error);
 
   return (
@@ -225,7 +239,11 @@ export default async function AdminPage() {
                     ? "/admin/reverts"
                     : item.title === "Questions"
                       ? "/admin/questions"
-                      : null;
+                      : item.title === "Administrator Applications"
+                        ? "/admin/applications"
+                        : item.title === "Volunteers"
+                          ? "/admin/volunteers"
+                          : null;
 
               return destination ? (
                 <Link
@@ -237,7 +255,11 @@ export default async function AdminPage() {
                       ? "View and manage users"
                       : item.title === "New Reverts"
                         ? "View new revert registrations"
-                        : "Review questions and enquiries"
+                        : item.title === "Volunteers"
+                          ? "View volunteer applications"
+                          : item.title === "Questions"
+                            ? "Review questions and enquiries"
+                            : "Review administrator applications"
                   }
                 >
                   {card}
