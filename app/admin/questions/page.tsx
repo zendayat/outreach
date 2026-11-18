@@ -35,6 +35,15 @@ export default async function AdminQuestionsPage() {
     redirect("/");
   }
 
+  // Only approved administrators and active superadmins
+  // may access question management.
+  const { data: hasAdminAccess, error: adminAccessError } =
+    await supabase.rpc("is_admin");
+
+  if (adminAccessError || hasAdminAccess !== true) {
+    redirect("/");
+  }
+
   // Fix: Never expose fictional question fixtures outside development mock mode.
   const mockMode = isAdminMockMode();
 
@@ -48,10 +57,7 @@ export default async function AdminQuestionsPage() {
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
               <p className="mb-2 text-sm text-slate-400">
-                <a
-                  href="/admin"
-                  className="transition hover:text-cyan-300"
-                >
+                <a href="/admin" className="transition hover:text-cyan-300">
                   Admin Dashboard
                 </a>{" "}
                 <span aria-hidden="true">/</span> Questions
@@ -60,12 +66,14 @@ export default async function AdminQuestionsPage() {
                 Questions &amp; Enquiries
               </h1>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
-                Review incoming questions, acknowledge each enquiry, and
-                prepare a response.
+                Review incoming questions, acknowledge each enquiry, and prepare
+                a response.
               </p>
             </div>
             <span className="inline-flex w-fit items-center rounded-full border border-cyan-400/20 bg-cyan-400/10 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              {adminProfile.role === "superadmin" ? "Superadmin" : "Administrator"}
+              {adminProfile.role === "superadmin"
+                ? "Superadmin"
+                : "Administrator"}
             </span>
           </div>
         </header>
@@ -78,9 +86,9 @@ export default async function AdminQuestionsPage() {
               Question management is not connected yet
             </p>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-300">
-              The real questions table and its acknowledgement workflow need
-              to be confirmed before records can be loaded or changed safely.
-              No question data has been modified.
+              The real questions table and its acknowledgement workflow need to
+              be confirmed before records can be loaded or changed safely. No
+              question data has been modified.
             </p>
           </section>
         )}
