@@ -49,6 +49,13 @@ export default async function AdminApplicationsPage() {
     redirect("/");
   }
 
+  const { data: hasAdminAccess, error: adminAccessError } =
+    await supabase.rpc("is_admin");
+
+  if (adminAccessError || hasAdminAccess !== true) {
+    redirect("/");
+  }
+
   const mockMode = isAdminMockMode();
 
   let applications: ApplicationRow[] = [];
@@ -226,13 +233,9 @@ export default async function AdminApplicationsPage() {
                       </div>
 
                       <div className="mt-5 grid gap-3 border-t border-white/[0.08] pt-4 text-xs text-slate-500 sm:grid-cols-2">
-                        <p>
-                          Submitted: {formatDate(application.submitted_at)}
-                        </p>
+                        <p>Submitted: {formatDate(application.submitted_at)}</p>
 
-                        <p>
-                          Reviewed: {formatDate(application.reviewed_at)}
-                        </p>
+                        <p>Reviewed: {formatDate(application.reviewed_at)}</p>
                       </div>
 
                       {application.status === "pending" && (
@@ -252,8 +255,8 @@ export default async function AdminApplicationsPage() {
                 No applications found
               </h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-400">
-                Administrator applications will appear here when users submit
-                a request for administrator access.
+                Administrator applications will appear here when users submit a
+                request for administrator access.
               </p>
             </div>
           )}
