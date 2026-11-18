@@ -71,6 +71,15 @@ export default async function AdminVolunteersPage({
     redirect("/");
   }
 
+  // Only approved administrators and active superadmins
+  // may access volunteer management.
+  const { data: hasAdminAccess, error: adminAccessError } =
+    await supabase.rpc("is_admin");
+
+  if (adminAccessError || hasAdminAccess !== true) {
+    redirect("/");
+  }
+
   const params = await searchParams;
   const query = (params.q ?? "").trim().slice(0, 100);
   const normalizedQuery = query.toLocaleLowerCase();
