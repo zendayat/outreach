@@ -40,8 +40,17 @@ export default async function AdminPage() {
   if (profile.account_status !== "active") {
     redirect("/login");
   }
-  // Fix: Only administrators can access this route.
-  if (profile.role !== "admin" && profile.role !== "superadmin") {
+
+  // Only approved administrators and active superadmins
+  // may access the dashboard.
+  const { data: hasAdminAccess, error: adminAccessError } =
+    await supabase.rpc("is_admin");
+
+  if (
+    adminAccessError ||
+    hasAdminAccess !== true ||
+    (profile.role !== "admin" && profile.role !== "superadmin")
+  ) {
     redirect("/");
   }
 
