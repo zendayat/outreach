@@ -59,6 +59,16 @@ export async function manageUserAccount(
     };
   }
 
+  // A pending administrator must never receive management permissions.
+  const { data: hasAdminAccess, error: adminAccessError } =
+    await supabase.rpc("is_admin");
+
+  if (adminAccessError || hasAdminAccess !== true) {
+    return {
+      success: false,
+      message: "Approved administrator access is required.",
+    };
+  }
   const { error } = await supabase.rpc("manage_account", {
     p_target_user_id: targetUserId,
     p_action: action,
@@ -133,6 +143,17 @@ export async function deleteUserAccount(
     return {
       success: false,
       message: "Only active superadmins can delete accounts.",
+    };
+  }
+
+  // Confirm superadmin authority through the database.
+  const { data: hasSuperadminAccess, error: superadminAccessError } =
+    await supabase.rpc("is_superadmin");
+
+  if (superadminAccessError || hasSuperadminAccess !== true) {
+    return {
+      success: false,
+      message: "Active superadministrator access is required.",
     };
   }
 

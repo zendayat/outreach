@@ -59,6 +59,17 @@ export async function reviewAdminApplication(
     };
   }
 
+  // Independently verify superadmin permissions in the database.
+  const { data: hasSuperadminAccess, error: superadminAccessError } =
+    await supabase.rpc("is_superadmin");
+
+  if (superadminAccessError || hasSuperadminAccess !== true) {
+    return {
+      success: false,
+      message: "Active superadministrator access is required.",
+    };
+  }
+
   const { error } = await supabase.rpc("manage_account", {
     p_target_user_id: targetUserId,
     p_action: action,
