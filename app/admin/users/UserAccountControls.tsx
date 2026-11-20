@@ -4,15 +4,18 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { deleteUserAccount, manageUserAccount } from "./actions";
+import { reviewAdminApplication } from "../applications/actions";
 
 type AccountAction = "approve_student" | "block" | "unblock";
-type ConfirmationAction = AccountAction | "delete";
+type ReviewAction = "approve_admin" | "reject_admin";
+type ConfirmationAction = AccountAction | ReviewAction | "delete";
 
 type Props = {
   userId: string;
   userRole: string | null;
   viewerRole: string;
   studentStatus: string | null;
+  adminApplicationStatus?: string | null;
   accountStatus: string | null | undefined;
   isMock: boolean;
 };
@@ -22,6 +25,7 @@ export default function UserAccountControls({
   userRole,
   viewerRole,
   studentStatus,
+  adminApplicationStatus = null,
   accountStatus,
   isMock,
 }: Props) {
@@ -45,15 +49,26 @@ export default function UserAccountControls({
   const isStudent = userRole === "student";
   const isAdmin = userRole === "admin";
   const isBlocked = accountStatus === "blocked";
+  const hasAdminApplication = adminApplicationStatus !== null;
+  const isPendingAdminApplicant = adminApplicationStatus === "pending";
 
-  const canManage = isStudent || (isAdmin && isSuperadmin);
+  // An older admin applicant may still have role="student".
+  // Treat every admin application as an administrator-level account.
+  const canManage =
+    (isStudent && !hasAdminApplication) ||
+    (isSuperadmin && (isAdmin || hasAdminApplication));
 
   const canDelete = isSuperadmin && (isStudent || isAdmin);
 
   const actions: ConfirmationAction[] = [];
 
   if (canManage) {
-    if (isStudent && studentStatus === "pending" && !isBlocked) {
+    if (
+      isStudent &&
+      !hasAdminApplication &&
+      studentStatus === "pending" &&
+      !isBlocked
+    ) {
       actions.push("approve_student");
     }
 
@@ -62,6 +77,10 @@ export default function UserAccountControls({
     } else if (isBlocked) {
       actions.push("unblock");
     }
+  }
+
+  if (isSuperadmin && isPendingAdminApplicant && !isBlocked) {
+    actions.unshift("approve_admin", "reject_admin");
   }
 
   if (canDelete) {
@@ -154,6 +173,10 @@ export default function UserAccountControls({
     switch (action) {
       case "approve_student":
         return "Approve student";
+      case "approve_admin":
+        return "Approve admin";
+      case "reject_admin":
+        return "Reject admin";
       case "block":
         return "Block account";
       case "unblock":
@@ -167,6 +190,10 @@ export default function UserAccountControls({
     switch (action) {
       case "approve_student":
         return "Approve this student's account? Their student approval status will be updated.";
+      case "approve_admin":
+        return "Approve this administrator application? The applicant will gain ordinary administrator permissions.";
+      case "reject_admin":
+        return "Reject this administrator application? The applicant will not receive administrator permissions.";
       case "block":
         return "Block this account? The user will lose access until the account is unblocked.";
       case "unblock":
@@ -208,7 +235,9 @@ export default function UserAccountControls({
         const result =
           action === "delete"
             ? await deleteUserAccount(userId)
-            : await manageUserAccount(userId, action);
+            : action === "approve_admin" || action === "reject_admin"
+              ? await reviewAdminApplication(userId, action)
+              : await manageUserAccount(userId, action);
 
         setMessage(result.message);
         setIsError(!result.success);
@@ -285,7 +314,7 @@ export default function UserAccountControls({
                   className={`block w-full rounded-lg px-3 py-2.5 text-left text-xs font-semibold transition ${
                     action === "delete"
                       ? "text-red-300 hover:bg-red-400/10"
-                      : action === "block"
+                      : action === "block" || action === "reject_admin"
                         ? "text-orange-300 hover:bg-orange-400/10"
                         : "text-cyan-300 hover:bg-cyan-400/10"
                   } ${
@@ -412,7 +441,8 @@ export default function UserAccountControls({
                   className={`rounded-lg border px-5 py-3 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${
                     modalAction === "delete"
                       ? "border-red-400/30 bg-red-500/20 text-red-200 hover:bg-red-500/30"
-                      : modalAction === "block"
+                      : modalAction === "block" ||
+                          modalAction === "reject_admin"
                         ? "border-orange-400/30 bg-orange-400/20 text-orange-200 hover:bg-orange-400/30"
                         : "border-cyan-400/30 bg-cyan-400/20 text-cyan-200 hover:bg-cyan-400/30"
                   }`}
