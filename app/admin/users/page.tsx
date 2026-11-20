@@ -76,6 +76,7 @@ export default async function AdminUsersPage({
 
   let users: UserRow[] | null = null;
   let usersError: { message: string } | null = null;
+  const adminApplicationsByUserId = new Map<string, string>();
 
   if (mockMode) {
     const normalizedQuery = query.toLocaleLowerCase();
@@ -142,6 +143,30 @@ export default async function AdminUsersPage({
     const result = await usersQuery;
     users = result.data;
     usersError = result.error;
+
+    // Read the actual administrator application status for displayed users.
+    // The profile role alone cannot distinguish pending approval.
+    if (!usersError && users && users.length > 0) {
+      const { data: applications, error: applicationsError } = await supabase
+        .from("admin_applications")
+        .select("user_id, status")
+        .in(
+          "user_id",
+          users.map((profile) => profile.id),
+        );
+
+      if (applicationsError) {
+        // Fail closed rather than treating an admin applicant as a student.
+        usersError = applicationsError;
+      } else {
+        for (const application of applications ?? []) {
+          adminApplicationsByUserId.set(
+            application.user_id,
+            application.status,
+          );
+        }
+      }
+    }
   }
 
   const inputClass =
@@ -313,6 +338,21 @@ export default async function AdminUsersPage({
                           {profile.role || "Unassigned role"}
                         </span>
 
+                        {profile.role === "admin" &&
+                          profile.student_status === "pending" && (
+                            <span className="rounded-full border border-orange-400/20 bg-orange-400/10 px-3 py-1.5 text-xs font-medium text-orange-300">
+                              Pending administrator
+                            </span>
+                          )}
+
+                        {profile.role === "student" &&
+                          adminApplicationsByUserId.get(profile.id) ===
+                            "pending" && (
+                            <span className="rounded-full border border-orange-400/20 bg-orange-400/10 px-3 py-1.5 text-xs font-medium text-orange-300">
+                              Pending admin application
+                            </span>
+                          )}
+
                         {profile.role === "student" && (
                           <span
                             className={`rounded-full border px-3 py-1.5 text-xs font-medium ${
@@ -346,14 +386,22 @@ export default async function AdminUsersPage({
                     {["active", "blocked"].includes(
                       profile.account_status ?? "",
                     ) &&
-                      (profile.role === "student" ||
-                        (profile.role === "admin" &&
-                          adminProfile.role === "superadmin")) && (
+                      (adminApplicationsByUserId.get(profile.id) === "pending"
+                        ? adminProfile.role === "superadmin"
+                        : (profile.role === "student" &&
+                            !adminApplicationsByUserId.has(profile.id)) ||
+                          (profile.role === "admin" &&
+                            adminProfile.role === "superadmin") ||
+                          (adminApplicationsByUserId.has(profile.id) &&
+                            adminProfile.role === "superadmin")) && (
                         <UserAccountControls
                           userId={profile.id}
                           userRole={profile.role}
                           viewerRole={adminProfile.role}
                           studentStatus={profile.student_status}
+                          adminApplicationStatus={
+                            adminApplicationsByUserId.get(profile.id) ?? null
+                          }
                           accountStatus={profile.account_status}
                           isMock={mockMode}
                         />
