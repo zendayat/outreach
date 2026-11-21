@@ -281,6 +281,20 @@ export default async function AdminRevertsPage({
                         </p>
                       )}
                     </div>
+
+                    {revert.notes && (
+                      <div className="mt-5 border-t border-white/10 pt-4">
+                        <p className="mb-2 text-xs font-medium uppercase tracking-wider text-cyan-300">
+                          Personal message
+                        </p>
+
+                        <div className="rounded-xl border border-cyan-400/15 bg-cyan-400/[0.04] p-4">
+                          <p className="whitespace-pre-wrap break-words text-sm leading-7 text-slate-200">
+                            {revert.notes}
+                          </p>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
