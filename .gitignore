@@ -22,3 +22,5 @@ iick-test-credentials.json
 iick-test-seed-manifest.json
 
 *.bak
+
+*.zip

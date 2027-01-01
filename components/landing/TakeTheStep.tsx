@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import Script from "next/script";
 import {
   MdCheckBoxOutlineBlank,
   MdCheckBox,
@@ -15,6 +15,36 @@ import {
 
 type ModalStep = "closed" | "shahada" | "welcome";
 
+type TurnstileClient = {
+  render: (
+    element: HTMLElement,
+    options: {
+      sitekey: string;
+      callback: (token: string) => void;
+      "expired-callback": () => void;
+      "error-callback": () => void;
+    },
+  ) => string;
+  remove: (widgetId: string) => void;
+  reset: (widgetId: string) => void;
+};
+
+function turnstileClient(): TurnstileClient | undefined {
+  return (window as Window & { turnstile?: TurnstileClient }).turnstile;
+}
+
+const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
+const AUDIO_MIME_TYPES = new Set([
+  "audio/webm",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/ogg",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/aac",
+]);
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || "";
+
 const fieldStyle =
   "mt-2 w-full rounded-md border border-white/20 bg-[#07172e] px-4 py-3 text-sm text-white outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/15 placeholder:text-slate-500";
 
@@ -26,6 +56,168 @@ const TakeTheStep = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registrationError, setRegistrationError] = useState("");
   const [registrationSuccess, setRegistrationSuccess] = useState("");
+  const [turnstileReady, setTurnstileReady] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const turnstileContainerRef = useRef<HTMLDivElement>(null);
+  const turnstileWidgetRef = useRef<string | null>(null);
+  const [recordedAudio, setRecordedAudio] = useState<File | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [audioError, setAudioError] = useState("");
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingStreamRef = useRef<MediaStream | null>(null);
+  const discardRecordingRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  function resetTurnstile() {
+    setTurnstileToken("");
+    if (turnstileWidgetRef.current) {
+      turnstileClient()?.reset(turnstileWidgetRef.current);
+    }
+  }
+
+  function releaseMicrophone() {
+    recordingStreamRef.current?.getTracks().forEach((track) => track.stop());
+    recordingStreamRef.current = null;
+  }
+
+  function stopRecording(discard = false) {
+    discardRecordingRef.current = discard;
+    if (recorderRef.current?.state === "recording") {
+      recorderRef.current.stop();
+    } else {
+      releaseMicrophone();
+    }
+    setIsRecording(false);
+  }
+
+  async function startRecording() {
+    setAudioError("");
+    if (
+      !navigator.mediaDevices?.getUserMedia ||
+      typeof MediaRecorder === "undefined"
+    ) {
+      setAudioError(
+        "Microphone recording is not supported here. You can attach an audio file instead.",
+      );
+      return;
+    }
+    const mimeType = ["audio/webm", "audio/mp4", "audio/ogg"].find((type) =>
+      MediaRecorder.isTypeSupported(type),
+    );
+    if (!mimeType) {
+      setAudioError(
+        "This browser's recording format is unsupported. Please attach an audio file instead.",
+      );
+      return;
+    }
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setAudioError(
+        "Microphone access was denied or unavailable. You can still attach an audio file.",
+      );
+      return;
+    }
+    recordingStreamRef.current = stream;
+    discardRecordingRef.current = false;
+    setRecordedAudio(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+    try {
+      const recorder = new MediaRecorder(stream, { mimeType });
+      recorderRef.current = recorder;
+      const chunks: Blob[] = [];
+      let accumulatedBytes = 0;
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          chunks.push(event.data);
+          accumulatedBytes += event.data.size;
+          if (
+            accumulatedBytes > MAX_AUDIO_BYTES &&
+            recorder.state === "recording"
+          ) {
+            setAudioError(
+              "Recording reached the 10 MB limit. Please record a shorter message.",
+            );
+            stopRecording(true);
+          }
+        }
+      };
+      recorder.onstop = () => {
+        releaseMicrophone();
+        setIsRecording(false);
+        if (discardRecordingRef.current) return;
+        const type = recorder.mimeType.split(";")[0].toLowerCase();
+        const blob = new Blob(chunks, { type });
+        if (
+          !blob.size ||
+          blob.size > MAX_AUDIO_BYTES ||
+          !AUDIO_MIME_TYPES.has(type)
+        ) {
+          setAudioError(
+            "The recording could not be saved. Please try again or attach a file.",
+          );
+          return;
+        }
+        const extension =
+          type === "audio/mp4" ? "m4a" : type === "audio/ogg" ? "ogg" : "webm";
+        setRecordedAudio(
+          new File([blob], `shahada-message.${extension}`, { type }),
+        );
+      };
+      recorder.onerror = () => {
+        discardRecordingRef.current = true;
+        setAudioError(
+          "Recording failed. Please try again or attach an audio file.",
+        );
+        releaseMicrophone();
+        setIsRecording(false);
+      };
+      recorder.start(1000);
+      setIsRecording(true);
+    } catch {
+      releaseMicrophone();
+      setAudioError(
+        "Unable to start recording. You can attach an audio file instead.",
+      );
+    }
+  }
+
+  useEffect(() => {
+    if (modalStep !== "welcome" || !turnstileReady || !TURNSTILE_SITE_KEY)
+      return;
+    const turnstile = turnstileClient();
+    const container = turnstileContainerRef.current;
+    if (!turnstile || !container || turnstileWidgetRef.current) return;
+    const widgetId = turnstile.render(container, {
+      sitekey: TURNSTILE_SITE_KEY,
+      callback: (token) => setTurnstileToken(token),
+      "expired-callback": () => setTurnstileToken(""),
+      "error-callback": () => setTurnstileToken(""),
+    });
+    turnstileWidgetRef.current = widgetId;
+    return () => {
+      turnstile.remove(widgetId);
+      turnstileWidgetRef.current = null;
+      setTurnstileToken("");
+    };
+  }, [modalStep, turnstileReady]);
+
+  useEffect(() => {
+    if (modalStep !== "welcome") {
+      discardRecordingRef.current = true;
+      if (recorderRef.current?.state === "recording")
+        recorderRef.current.stop();
+      releaseMicrophone();
+    }
+    return () => {
+      if (recorderRef.current?.state === "recording") {
+        discardRecordingRef.current = true;
+        recorderRef.current.stop();
+      }
+      releaseMicrophone();
+    };
+  }, [modalStep]);
 
   async function handleRevertRegistration(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -78,60 +270,67 @@ const TakeTheStep = () => {
       return;
     }
 
+    if (isRecording) {
+      setRegistrationError(
+        "Please stop recording before submitting your registration.",
+      );
+      return;
+    }
+    const selectedAudio =
+      recordedAudio ||
+      (fields.get("audio") instanceof File &&
+      (fields.get("audio") as File).size > 0
+        ? (fields.get("audio") as File)
+        : null);
+    if (selectedAudio) {
+      const mime = selectedAudio.type.split(";")[0].toLowerCase();
+      if (selectedAudio.size > MAX_AUDIO_BYTES || !AUDIO_MIME_TYPES.has(mime)) {
+        setRegistrationError("Please use a supported audio file under 10 MB.");
+        return;
+      }
+      fields.set("audio", selectedAudio);
+    }
+    if (!TURNSTILE_SITE_KEY || !turnstileToken) {
+      setRegistrationError(
+        "Please complete the security check before registering.",
+      );
+      return;
+    }
+    fields.set("turnstile_token", turnstileToken);
+
     setIsSubmitting(true);
     try {
-      const supabase = createClient();
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: fullName,
-            phone,
-            location,
-            nationality,
-            gender,
-            date_of_birth: dateOfBirth,
-            account_type_requested: "student",
-            registration_source: "shahada",
-            revert_notes: notes,
-          },
-        },
+      const response = await fetch("/api/shahada/register", {
+        method: "POST",
+        body: fields,
       });
-
-      if (error) {
-        setRegistrationError(error.message);
-        return;
-      }
-      if (!data.user) {
+      const result: {
+        registered?: boolean;
+        audioSaved?: boolean;
+        message?: string;
+        error?: string;
+      } = await response.json();
+      if (!response.ok || !result.registered) {
         setRegistrationError(
-          "We couldn't confirm your registration. Please contact IICK for assistance.",
+          result.error ||
+            "Registration couldn't be completed. Please try again.",
         );
+        resetTurnstile();
         return;
       }
-
-      // When email confirmation is disabled, signUp may return a session.
-      // Revert accounts remain pending and must not enter protected pages.
-      if (data.session) {
-        const { error: signOutError } = await supabase.auth.signOut();
-        if (signOutError) {
-          console.error(
-            "Unable to clear new pending signup session:",
-            signOutError.message,
-          );
-        }
-      }
-
       form.reset();
+      setRecordedAudio(null);
       setRegistrationSuccess(
-        data.session
-          ? "Your registration request has been received. Your student account is awaiting approval before you can sign in."
-          : "Your registration request has been received. If email confirmation is enabled, please check your inbox for a verification link. Your student account will still need approval before you can sign in.",
+        result.message ||
+          (selectedAudio && result.audioSaved
+            ? "Your registration and private voice message have been received. Please check your email for verification instructions if required. Your student account will still need approval before you can sign in."
+            : "Your registration request has been received. Please check your email for verification instructions if required. Your student account will still need approval before you can sign in."),
       );
     } catch {
       setRegistrationError(
-        "Registration couldn't be completed. Please check your connection and try again.",
+        "Unable to reach the registration service. Please check your connection before trying again. If you already submitted, contact IICK rather than creating another account.",
       );
+      resetTurnstile();
     } finally {
       setIsSubmitting(false);
     }
@@ -163,6 +362,11 @@ const TakeTheStep = () => {
       id="take-the-step"
       className="relative flex min-h-screen w-full flex-col items-center overflow-hidden py-8"
     >
+      <Script
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
+        strategy="afterInteractive"
+        onReady={() => setTurnstileReady(true)}
+      />
       <div className="relative z-20 mt-9 w-full">
         <div className="mx-auto mt-10 flex w-[90vw] flex-col items-center text-center text-white">
           <div className="heading w-full pb-[5vh] text-center">
@@ -523,24 +727,89 @@ const TakeTheStep = () => {
                           placeholder="Tell us anything you'd like our team to know..."
                         />
                       </div>
-                      <label className="block rounded-lg border border-cyan-400/20 bg-cyan-400/[0.04] p-4 sm:col-span-2">
+                      <div className="block rounded-lg border border-cyan-400/20 bg-cyan-400/[0.04] p-4 sm:col-span-2">
                         <span className="flex items-center gap-2 text-sm font-bold text-cyan-200">
-                          <MdMic className="text-xl" /> Or attach a voice
-                          message (optional)
+                          <MdMic className="text-xl" /> Optional private voice
+                          message
                         </span>
-                        <span className="mt-1 block text-xs leading-6 text-slate-400">
-                          Voice messages will be available after secure private
-                          storage is connected. You can register now using the
-                          written message field.
-                        </span>
+                        <p className="mt-1 text-xs leading-6 text-slate-400">
+                          Record a message or attach an existing audio file
+                          (maximum 10 MB). Only authorized IICK administrators
+                          can access your recording.
+                        </p>
+                        <div className="mt-3 flex flex-wrap items-center gap-3">
+                          {isRecording ? (
+                            <button
+                              type="button"
+                              onClick={() => stopRecording()}
+                              className="rounded-md bg-orange-400 px-4 py-2 text-sm font-bold text-[#07172e]"
+                            >
+                              Stop recording
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={startRecording}
+                              disabled={isSubmitting}
+                              className="rounded-md bg-orange-400 px-4 py-2 text-sm font-bold text-[#07172e] disabled:opacity-50"
+                            >
+                              Record with microphone
+                            </button>
+                          )}
+                          {isRecording && (
+                            <span
+                              role="status"
+                              className="text-sm text-orange-300"
+                            >
+                              Recording...
+                            </span>
+                          )}
+                          {recordedAudio && !isRecording && (
+                            <span className="text-xs text-emerald-300">
+                              Recording ready (
+                              {(recordedAudio.size / 1024 / 1024).toFixed(2)}{" "}
+                              MB)
+                            </span>
+                          )}
+                          {recordedAudio && !isRecording && (
+                            <button
+                              type="button"
+                              onClick={() => setRecordedAudio(null)}
+                              className="text-xs text-orange-300 underline"
+                            >
+                              Discard recording
+                            </button>
+                          )}
+                        </div>
+                        <label
+                          htmlFor="revert-audio-file"
+                          className="mt-4 block text-xs text-slate-300"
+                        >
+                          Or attach an audio file
+                        </label>
                         <input
+                          ref={fileInputRef}
+                          id="revert-audio-file"
                           name="audio"
-                          disabled
+                          disabled={isSubmitting || isRecording}
                           type="file"
-                          accept="audio/*"
-                          className="mt-3 block w-full text-xs text-slate-200 file:mr-3 file:rounded-md file:border-0 file:bg-orange-400 file:px-4 file:py-2 file:font-bold file:text-[#07172e]"
+                          accept="audio/webm,audio/mp4,audio/mpeg,audio/ogg,audio/wav,audio/x-wav,audio/aac,.m4a,.mp3,.wav,.ogg,.webm,.aac"
+                          onChange={(event) => {
+                            if (event.target.files?.length)
+                              setRecordedAudio(null);
+                            setAudioError("");
+                          }}
+                          className="mt-2 block w-full text-xs text-slate-200 file:mr-3 file:rounded-md file:border-0 file:bg-orange-400 file:px-4 file:py-2 file:font-bold file:text-[#07172e]"
                         />
-                      </label>
+                        {audioError && (
+                          <p
+                            role="alert"
+                            className="mt-2 text-xs text-orange-300"
+                          >
+                            {audioError}
+                          </p>
+                        )}
+                      </div>
                       <label className="flex items-start gap-3 text-xs leading-6 text-slate-300 sm:col-span-2">
                         <input
                           name="privacy_consent"
@@ -562,6 +831,13 @@ const TakeTheStep = () => {
                         </span>
                       </label>
                       <div className="sm:col-span-2">
+                        <p className="mb-2 text-xs text-slate-300">
+                          Security verification
+                        </p>
+                        <div
+                          ref={turnstileContainerRef}
+                          className="mb-4 min-h-[65px]"
+                        />
                         {registrationError && (
                           <p
                             role="alert"
@@ -571,7 +847,9 @@ const TakeTheStep = () => {
                           </p>
                         )}
                         <button
-                          disabled={isSubmitting}
+                          disabled={
+                            isSubmitting || isRecording || !turnstileToken
+                          }
                           type="submit"
                           className="flex w-full items-center justify-center gap-2 rounded-lg border border-white bg-orange-400 px-5 py-4 font-plex font-extrabold text-[#07172e] transition hover:bg-orange-300 disabled:cursor-not-allowed disabled:opacity-50"
                         >
